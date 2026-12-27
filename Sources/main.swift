@@ -31,6 +31,133 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     private let example = false
     #endif
     private var firstLoad = true
+    private let sampling = DispatchQueue(label: "com.leolty.Attic.samples", qos:.utility)
+    private let usage = UsageSampler()
+    private var meterTimer: Timer?
+    private var sampleID = 0
+    private var measuring = false
+    private var busy = false
+    private var walking: Operation?
+    private var location = [URL]()
+    private var diskEntries: [Int:DiskEntry] = [:]
+    private var choosing = false
+    private var coat = 0
+    // Keep local preview settings in this checkout. A standalone copy uses session preferences.
+    private var styleFile: URL? {
+        let build=Bundle.main.bundleURL.deletingLastPathComponent()
+        guard build.lastPathComponent == "build",
+              FileManager.default.fileExists(atPath:build.deletingLastPathComponent().appendingPathComponent("Sources/Visits.swift").path) else { return nil }
+        return build.appendingPathComponent("Pip.coat")
+    }
+
+    private func publish<T:Encodable>(_ name:String,_ obj:T) {
+        guard showing && loaded, let data = try? JSONEncoder().encode(obj),
+              let json = String(data:data,encoding:.utf8) else { return }
+        web.evaluateJavaScript(name+"("+json+")")
+    }
+    private func meter(_ enabled:Bool) {
+        if enabled==measuring { return }
+        sampleID += 1
+        measuring=enabled
+        busy=false
+        meterTimer?.invalidate()
+        meterTimer=nil
+        sampling.async { [usage] in usage.reset() }
+        guard enabled else { return }
+        takeSample()
+        let current=sampleID
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.85) { [weak self] in
+            guard let self,self.sampleID==current else {return}
+            self.takeSample()
+        }
+        meterTimer=Timer.scheduledTimer(withTimeInterval:2.5,repeats:true){ [weak self] _ in
+            Task { @MainActor in self?.takeSample() }
+        }
+        meterTimer?.tolerance=0.15
+    }
+    private func takeSample() {
+        guard showing,measuring,!busy,let cached else { return }
+        var roots: [Int:pid_t]=[:]
+        for app in cached.apps {
+            if let pid=inventory.app(for:app.id)?.processIdentifier,pid>0 { roots[app.id]=pid }
+        }
+        let group=roots, current=sampleID
+        busy=true
+        sampling.async { [usage,weak self] in
+            let stats=usage.collect(group)
+            DispatchQueue.main.async { [weak self] in
+                guard let self,self.sampleID==current else {return}
+                self.busy=false
+                self.publish("readings",stats)
+            }
+        }
+    }
+
+    private func selectFolder(){
+        guard !choosing else {return}
+        choosing=true
+        defer{ choosing=false }
+        let picker=NSOpenPanel()
+        picker.canChooseFiles=false
+        picker.canChooseDirectories=true
+        picker.canCreateDirectories=false
+        picker.allowsMultipleSelection=false
+        picker.prompt="Measure"
+        picker.message="Compare allocated sizes in this folder. The Attic reads metadata only."
+        picker.level = .popUpMenu
+        if picker.runModal() == .OK, let url=picker.url {
+            location=[url]; scan()
+        }
+    }
+    private func cancelWalk() {
+        walking?.cancel()
+        walking=nil
+    }
+    private func scan() {
+        guard let url=location.last else {return}
+        cancelWalk()
+        diskEntries.removeAll()
+        publish("scanning",0)
+        let job = BlockOperation()
+        walking=job
+        let back=location.count>1
+        job.addExecutionBlock { [weak job, weak self] in
+            let scan=FolderWalk(stopped:{ job?.isCancelled != false },progress:{ count in
+                DispatchQueue.main.async { [weak job, weak self] in
+                    guard let job,job === self?.walking else {return}
+                    self?.publish("scanning",count)
+                }
+            })
+            let summary=scan.measure(url,canGoBack:back)
+            DispatchQueue.main.async { [weak self,weak job] in
+                guard let self,let job,job === self.walking else {return}
+                self.walking=nil
+                if let summary {
+                    self.diskEntries=Dictionary(uniqueKeysWithValues:summary.entries.map{($0.id,$0)})
+                    self.publish("diskResult",summary)
+                } else {
+                    self.publish("diskError","Couldn’t read this location. Choose an accessible local folder.")
+                }
+            }
+        }
+        DispatchQueue.global(qos:.utility).async { job.start() }
+    }
+    private func diskAction(_ action:String,_ id:Int){
+        switch action {
+        case "folder": selectFolder()
+        case "applications": location=[URL(fileURLWithPath:"/Applications",isDirectory:true)];scan()
+        case "parent": if location.count>1 {location.removeLast();scan()}
+        case "rescan": scan()
+        case "stop": cancelWalk()
+        case "inside","reveal":
+            guard let entry=diskEntries[id],let folder=location.last else { return }
+            let destination=folder.appendingPathComponent(entry.name)
+            if action=="inside" && entry.folder { location.append(destination);scan() }
+            else { hide();NSWorkspace.shared.activateFileViewerSelecting([destination]) }
+        default: break
+        }
+    }
+
 
     func applicationDidFinishLaunching(_ note: Notification) {
         if !testing && !example,
@@ -54,7 +181,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.userContentController.add(self, name: "attic")
-        let rect = NSRect(x: 0, y: 0, width: 560, height: 592)
+        let rect = NSRect(x: 0, y: 0, width: 580, height: 680)
         panel = LoftPanel(contentRect: rect, styleMask: [.nonactivatingPanel, .borderless],
                            backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
@@ -81,6 +208,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             inventory.begin()
             inventory.changed = { [weak self] in self?.queueRefresh() }
         }
+        if let file=styleFile,let style=try? String(contentsOf:file,encoding:.utf8),let i=Int(style),(0...2).contains(i) { coat=i }
         loadScene()
         if testing {
             DispatchQueue.main.asyncAfter(deadline:.now()+25) { print("Attic verification timed out"); exit(1) }
@@ -117,8 +245,8 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let item = status.button?.window
         guard let screen = item?.screen ?? NSScreen.main else { return }
         let safe = screen.visibleFrame
-        let w: CGFloat = 560
-        let h = min(safe.height-16, 592)
+        let w: CGFloat = 580
+        let h = min(safe.height-16, 680)
         let x = min(max((item?.frame.midX ?? safe.midX)-w/2,safe.minX+8),safe.maxX-w-8)
         panel.setFrame(NSRect(x:floor(x),y:safe.maxY-h-6,width:w,height:h),display:true)
     }
@@ -139,7 +267,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         #endif
         if wasOpen { return }
         outside = NSEvent.addGlobalMonitorForEvents(matching:[.leftMouseDown,.rightMouseDown,.otherMouseDown]) { [weak self] _ in
-            self?.hide()
+            if self?.choosing == false { self?.hide() }
         }
         refresh = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.update() }
@@ -149,6 +277,8 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     private func hide() {
         guard showing else { return }
         showing = false
+        meter(false)
+        cancelWalk()
         if let monitor = outside { NSEvent.removeMonitor(monitor); outside = nil }
         refresh?.invalidate()
         refresh = nil
@@ -171,7 +301,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         #endif
         cached = snapshot
         guard let data = try? JSONEncoder().encode(snapshot),let json = String(data:data,encoding:.utf8) else { return }
-        web.evaluateJavaScript("receive(" + json + ")") { [weak self] _,error in
+        web.evaluateJavaScript("receive(" + json + ", " + String(coat) + ")") { [weak self] _,error in
             if let error {
                 print("Scene error",error.localizedDescription)
                 self?.inventory.resetIcons()
@@ -190,7 +320,18 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             return
         }
         guard showing && !testing else { return }
+        let value=request["id"] as? Int ?? 0
         switch action {
+        case "meter": meter(value == 1)
+        case "coat":
+            if (0...2).contains(value) {
+                coat=value
+                if let file=styleFile { try? String(coat).write(to:file,atomically:true,encoding:.utf8) }
+            }
+        case "folder","applications","parent","rescan","stop","inside","reveal": diskAction(action,value)
+        case "findApp":
+            if let url=inventory.app(for:value)?.bundleURL { hide();NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        case "quitApp": requestQuit(value)
         case "menu": menu()
         case "sort": sortMenu()
         case "hide": hide()
@@ -218,6 +359,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     private func menu() {
         let m=NSMenu()
         add(m,showing ? "Poke Pip":"Show The Attic",#selector(poke))
+        add(m,"Pip’s look",#selector(looks))
         add(m,"How it works",#selector(help))
         m.addItem(.separator())
         add(m,"Quit The Attic",#selector(quit))
@@ -225,6 +367,10 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     }
     @objc private func poke() {
         if !showing { show() } else { web.evaluateJavaScript("poke()") }
+    }
+    @objc private func looks() {
+        if !showing { show() }
+        web.evaluateJavaScript("dress()")
     }
     @objc private func help() {
         if !showing { show() }
@@ -246,6 +392,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let m=NSMenu()
         let name=app.localizedName ?? "App"
         add(m,"Switch to "+name,#selector(visit(_:)),tag:id)
+        if app.bundleURL != nil { add(m,"Show in Finder",#selector(findApp(_:)),tag:id) }
         if !["com.apple.finder","com.apple.loginwindow"].contains(app.bundleIdentifier ?? "") {
             m.addItem(.separator())
             add(m,"Quit "+name+"…",#selector(endApp(_:)),tag:id)
@@ -255,8 +402,14 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     @objc private func visit(_ item:NSMenuItem) {
         if let app=inventory.app(for:item.tag) { bringForward(app) }
     }
-    @objc private func endApp(_ item:NSMenuItem) {
-        guard let app=inventory.app(for:item.tag) else { return }
+    @objc private func findApp(_ item:NSMenuItem) {
+        if let url=inventory.app(for:item.tag)?.bundleURL { hide();NSWorkspace.shared.activateFileViewerSelecting([url]) }
+    }
+    @objc private func endApp(_ item:NSMenuItem) { requestQuit(item.tag) }
+    private func requestQuit(_ id:Int) {
+        guard let app=inventory.app(for:id), !["com.apple.finder","com.apple.loginwindow"].contains(app.bundleIdentifier ?? "") else { return }
+        choosing=true
+        defer {choosing=false}
         let alert=NSAlert()
         alert.messageText="Quit "+(app.localizedName ?? "this app")+"?"
         alert.informativeText="This asks the app to quit normally, including all of its windows."
@@ -264,7 +417,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         alert.addButton(withTitle:"Quit")
         alert.window.level = .popUpMenu
         if alert.runModal() == .alertSecondButtonReturn,
-           let live=inventory.app(for:item.tag) {
+           let live=inventory.app(for:id) {
             if live.terminate() { hide() }
             else { web.evaluateJavaScript("notice('That app couldn’t be asked to quit.')") }
         }
@@ -360,7 +513,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             self.web.evaluateJavaScript(prepare) { _, err in
                 if let err { print(err); exit(1) }
                 let config = WKSnapshotConfiguration()
-                config.snapshotWidth = 1120
+                config.snapshotWidth = 1160
                 self.web.takeSnapshot(with: config) { image,error in
                     guard let tiff = image?.tiffRepresentation,
                           let png = NSBitmapImageRep(data:tiff)?.representation(using:.png,properties:[:])
