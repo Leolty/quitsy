@@ -15,20 +15,20 @@ const {pathToFileURL}=require('node:url')
     const c=document.querySelector('canvas'),g=c.getContext('2d')
     window.paint=(t,poke,mode)=>{
       let still=mode==='cast'
-      c.width=still?1140:480;c.height=still?380:354
+      c.width=still?1280:480;c.height=still?960:354
       const bg=g.createLinearGradient(0,0,0,c.height);bg.addColorStop(0,'#fff8ed');bg.addColorStop(1,'#efdcc6');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height)
       if(still){
-        let days=[0,3,12,31],xs=[128,377,654,960]
-        for(const [i,d] of days.entries()){
-          Pip.draw(g,{x:xs[i],y:282,scale:.88,days:d,t:[2,3.1,4.7,5.25][i],lookX:[.35,.85,-.8,-.26][i],reach:i===2?.6:0})
+        let days=[0,3,12,31],xs=[150,455,776,1104]
+        for(let coat=0;coat<3;coat++)for(const [i,d] of days.entries()){
+          Pip.draw(g,{x:xs[i],y:244+coat*312,coat,scale:.95,days:d,t:[2,3.1,4.7,5.25][i],lookX:[.35,.85,-.8,-.26][i],reach:i===2?.6:0})
           g.fillStyle='#493454';g.textAlign='center';g.font='600 17px system-ui'
-          g.fillText(['Just restarted','3 days','12 days','30+ days'][i],xs[i],340)
+          g.fillText(['Apricot','Blueberry','Cocoa'][coat]+'   ·   '+['First day','3 days','12 days','30+ days'][i],xs[i],290+coat*312)
         }
       }else{
-       Pip.draw(g,{x:240,y:294,scale:1.08,days:30,t,poke})
+       Pip.draw(g,{x:240,y:294,scale:1.08,days:12,t,poke})
        if(poke>-.5&&poke<.28){
         const u=Math.min(1,Math.max(0,poke<0?(poke+.5)*2:1-poke/.28))
-        g.save();g.translate(253+(1-u)*74,150-(1-u)*180);g.rotate(-.1);g.scale(1,-1)
+        g.save();g.translate(244+(1-u)*74,111-(1-u)*180);g.rotate(-.1);g.scale(1,-1)
         const pointer=new Path2D('M0 0 L1 29 L8 22 L13 33 L19 30 L14 20 L24 20 Z')
         g.lineJoin='round';g.lineWidth=3;g.strokeStyle='white';g.stroke(pointer);g.fillStyle='#282438';g.fill(pointer);g.restore()
        }
