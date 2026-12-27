@@ -1,0 +1,340 @@
+import AppKit
+import WebKit
+
+final class LoftPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override func cancelOperation(_ sender: Any?) { orderOut(nil) }
+}
+
+@MainActor
+final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate {
+    private let inventory = Inventory()
+    private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private var panel: LoftPanel!
+    private var web: WKWebView!
+    private var loaded = false
+    private var showing = false
+    private var outside: Any?
+    private var refresh: Timer?
+    private var pending: DispatchWorkItem?
+    private var order = "Recent first"
+    private var cached: Snapshot?
+    private var retries = 0
+    private let testing = CommandLine.arguments.contains("--verify")
+    private let example = CommandLine.arguments.contains("--example")
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        if !testing && !example,
+           let bundle = Bundle.main.bundleIdentifier,
+           let earlier = NSRunningApplication.runningApplications(withBundleIdentifier: bundle)
+             .first(where: { $0 != NSRunningApplication.current && !$0.isTerminated }) {
+            NSWorkspace.shared.openApplication(at: earlier.bundleURL ?? Bundle.main.bundleURL,
+                                              configuration: NSWorkspace.OpenConfiguration())
+            NSApp.terminate(nil)
+            return
+        }
+        if let button = status.button {
+            button.image = icon()
+            button.toolTip = "The Attic"
+            button.setAccessibilityLabel("The Attic")
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.target = self
+            button.action = #selector(toggle)
+        }
+        if testing { status.isVisible = false }
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.userContentController.add(self, name: "attic")
+        let rect = NSRect(x: 0, y: 0, width: 560, height: 592)
+        panel = LoftPanel(contentRect: rect, styleMask: [.nonactivatingPanel, .borderless],
+                           backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        panel.isOpaque = false
+        panel.hasShadow = true
+        panel.backgroundColor = .clear
+        panel.level = .popUpMenu
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        panel.isFloatingPanel = true
+        let base = NSView(frame: rect)
+        base.wantsLayer = true
+        base.layer?.cornerRadius = 16
+        base.layer?.masksToBounds = true
+        base.layer?.backgroundColor = NSColor(calibratedRed:0.15,green:0.1,blue:0.14,alpha:1).cgColor
+        web = WKWebView(frame: rect, configuration: config)
+        web.autoresizingMask = [.width,.height]
+        web.navigationDelegate = self
+        web.underPageBackgroundColor = .clear
+        base.addSubview(web)
+        panel.contentView = base
+        if !example {
+            inventory.begin()
+            inventory.changed = { [weak self] in self?.queueRefresh() }
+        }
+        loadScene()
+        if testing {
+            DispatchQueue.main.asyncAfter(deadline:.now()+25) { print("Attic verification timed out"); exit(1) }
+        }
+    }
+
+    private func loadScene() {
+        guard let page = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Assets") else {
+            fatalError("The Attic is missing its bundled artwork.")
+        }
+        loaded = false
+        inventory.resetIcons()
+        web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+    }
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let url = navigationAction.request.url
+        decisionHandler(url?.isFileURL == true && url?.lastPathComponent == "index.html" ? .allow : .cancel)
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if retries < 3 { retries += 1; loadScene() }
+    }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if loaded { show() }
+        return true
+    }
+    @objc private func toggle() {
+        if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control) == true {
+            menu()
+        } else if showing { hide() } else if loaded { show() }
+    }
+
+    private func position() {
+        let item = status.button?.window
+        guard let screen = item?.screen ?? NSScreen.main else { return }
+        let safe = screen.visibleFrame
+        let w: CGFloat = 560
+        let h = min(safe.height-16, 592)
+        let x = min(max((item?.frame.midX ?? safe.midX)-w/2,safe.minX+8),safe.maxX-w-8)
+        panel.setFrame(NSRect(x:floor(x),y:safe.maxY-h-6,width:w,height:h),display:true)
+    }
+    private func show() {
+        let wasOpen = showing
+        showing = true
+        position()
+        update()
+        if testing { if example { snapshotExample() } else { verify() }; return }
+        panel.makeKeyAndOrderFront(nil)
+        panel.makeFirstResponder(web)
+        if wasOpen { return }
+        outside = NSEvent.addGlobalMonitorForEvents(matching:[.leftMouseDown,.rightMouseDown,.otherMouseDown]) { [weak self] _ in
+            self?.hide()
+        }
+        refresh = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.update() }
+        }
+        refresh?.tolerance = 2
+    }
+    private func hide() {
+        guard showing else { return }
+        showing = false
+        if let monitor = outside { NSEvent.removeMonitor(monitor); outside = nil }
+        refresh?.invalidate()
+        refresh = nil
+        panel.orderOut(nil)
+        web.evaluateJavaScript("sleep()")
+    }
+    private func queueRefresh() {
+        guard showing && !testing else { return }
+        pending?.cancel()
+        let task = DispatchWorkItem { [weak self] in self?.update() }
+        pending = task
+        DispatchQueue.main.asyncAfter(deadline: .now()+0.18, execute: task)
+    }
+    private func update() {
+        guard showing && loaded else { return }
+        let snapshot = example ? examples() : inventory.snapshot()
+        cached = snapshot
+        guard let data = try? JSONEncoder().encode(snapshot),let json = String(data:data,encoding:.utf8) else { return }
+        web.evaluateJavaScript("receive(" + json + ")") { [weak self] _,error in
+            if let error {
+                print("Scene error",error.localizedDescription)
+                self?.inventory.resetIcons()
+            }
+        }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let request = message.body as? [String:Any],
+              let action = request["action"] as? String else { return }
+        if action == "ready" && !loaded {
+            loaded = true
+            if showing { update() } else { show() }
+            return
+        }
+        guard showing && !testing else { return }
+        switch action {
+        case "menu": menu()
+        case "sort": sortMenu()
+        case "hide": hide()
+        case "actions","visit":
+            guard !example,let id=request["id"] as? Int,let app=inventory.app(for:id) else { return }
+            if action == "visit" { bringForward(app) } else { appMenu(id,app) }
+        default: break
+        }
+    }
+    private func bringForward(_ app: NSRunningApplication) {
+        hide()
+        if app.isHidden { _ = app.unhide() }
+        if !app.activate(options: [.activateAllWindows]), let url = app.bundleURL, !app.isTerminated {
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = true
+            NSWorkspace.shared.openApplication(at:url,configuration:config)
+        }
+    }
+    @discardableResult private func add(_ menu:NSMenu,_ title:String,_ action:Selector,tag:Int=0) -> NSMenuItem {
+        let item=menu.addItem(withTitle:title, action:action,keyEquivalent:"")
+        item.target=self
+        item.tag=tag
+        return item
+    }
+    private func menu() {
+        let m=NSMenu()
+        add(m,showing ? "Poke Pip":"Show The Attic",#selector(poke))
+        add(m,"How it works",#selector(help))
+        m.addItem(.separator())
+        add(m,"Quit The Attic",#selector(quit))
+        m.popUp(positioning:nil,at:NSEvent.mouseLocation,in:nil)
+    }
+    @objc private func poke() {
+        if !showing { show() } else { web.evaluateJavaScript("poke()") }
+    }
+    @objc private func help() {
+        if !showing { show() }
+        web.evaluateJavaScript("document.getElementById('guide').showModal()")
+    }
+    @objc private func quit() { NSApp.terminate(nil) }
+    private func sortMenu() {
+        let menu=NSMenu()
+        for name in ["Recent first","Away longest","Longest open","Name"] {
+            add(menu,name,#selector(sort(_:))).state = name == order ? .on : .off
+        }
+        menu.popUp(positioning:nil,at:NSEvent.mouseLocation,in:nil)
+    }
+    @objc private func sort(_ sender:NSMenuItem) {
+        order=sender.title
+        web.callAsyncJavaScript("reorder(name)",arguments:["name":order],in:nil,in:.page) { _ in }
+    }
+    private func appMenu(_ id:Int,_ app:NSRunningApplication) {
+        let m=NSMenu()
+        let name=app.localizedName ?? "App"
+        add(m,"Switch to "+name,#selector(visit(_:)),tag:id)
+        if !["com.apple.finder","com.apple.loginwindow"].contains(app.bundleIdentifier ?? "") {
+            m.addItem(.separator())
+            add(m,"Quit "+name+"…",#selector(endApp(_:)),tag:id)
+        }
+        m.popUp(positioning:nil,at:NSEvent.mouseLocation,in:nil)
+    }
+    @objc private func visit(_ item:NSMenuItem) {
+        if let app=inventory.app(for:item.tag) { bringForward(app) }
+    }
+    @objc private func endApp(_ item:NSMenuItem) {
+        guard let app=inventory.app(for:item.tag) else { return }
+        let alert=NSAlert()
+        alert.messageText="Quit "+(app.localizedName ?? "this app")+"?"
+        alert.informativeText="This asks the app to quit normally, including all of its windows."
+        alert.addButton(withTitle:"Cancel")
+        alert.addButton(withTitle:"Quit")
+        alert.window.level = .popUpMenu
+        if alert.runModal() == .alertSecondButtonReturn,
+           let live=inventory.app(for:item.tag) {
+            if live.terminate() { hide() }
+            else { web.evaluateJavaScript("notice('That app couldn’t be asked to quit.')") }
+        }
+    }
+
+    private func icon() -> NSImage {
+        let im = NSImage(size:NSSize(width:20,height:19),flipped:false) { _ in
+            NSColor.black.setFill()
+            NSColor.black.setStroke()
+            let strand = NSBezierPath()
+            strand.lineWidth=1.1
+            strand.move(to:NSPoint(x:10,y:19));strand.line(to:NSPoint(x:10,y:13));strand.stroke()
+            for s: CGFloat in [-1,1] {
+                for i in 0..<3 {
+                    let p=NSBezierPath(),y=CGFloat(i)*2.6
+                    p.move(to:NSPoint(x:10+s*4,y:5+y))
+                    p.curve(to:NSPoint(x:10+s*9,y:2+y),controlPoint1:NSPoint(x:10+s*7,y:8+y),controlPoint2:NSPoint(x:10+s*9,y:6+y))
+                    p.lineCapStyle = .round;p.lineWidth=1.25;p.stroke()
+                }
+            }
+            NSBezierPath(ovalIn:NSRect(x:3.8,y:2.2,width:12.4,height:12)).fill()
+            for x in [6.0,10.4] {
+                NSGraphicsContext.current?.cgContext.setBlendMode(.clear)
+                NSBezierPath(ovalIn:NSRect(x:x,y:5.3,width:3.6,height:4.5)).fill()
+                NSGraphicsContext.current?.cgContext.setBlendMode(.normal)
+            }
+            return true
+        }
+        im.isTemplate = true
+        return im
+    }
+
+    // The verification run never selects, quits or prints the names of other applications.
+    private func verify() {
+        DispatchQueue.main.asyncAfter(deadline:.now()+1.6) {
+            self.web.evaluateJavaScript("""
+              (() => {
+                const els=Array.from(document.querySelectorAll('.app'))
+                if(els.length !== items.length || els.some(el => !el.querySelector('img').naturalWidth))return -1
+                poke()
+                reorder('Longest open')
+                if(!stage.getImageData(300,252,1,1).data[3])return -2
+                return els.length
+              })()
+              """) { value, error in
+                let n=value as? Int ?? -3
+                let count=self.cached?.apps.count ?? -4
+                let ages=self.cached?.apps.filter { $0.age != nil }.count ?? 0
+                print("Native panel verification. Apps", count, "launch times", ages, "rendered", n, error?.localizedDescription ?? "")
+                exit(n == count ? 0 : 1)
+            }
+        }
+    }
+
+    private func snapshotExample() {
+        DispatchQueue.main.asyncAfter(deadline:.now()+2) {
+            let prepare = """
+              paint({days:32.15, t:2.2, lookX:-0.55,lookY:0.3})
+              """
+            self.web.evaluateJavaScript(prepare) { _, err in
+                if let err { print(err); exit(1) }
+                let config = WKSnapshotConfiguration()
+                config.snapshotWidth = 1120
+                self.web.takeSnapshot(with: config) { image,error in
+                    guard let tiff = image?.tiffRepresentation,
+                          let png = NSBitmapImageRep(data:tiff)?.representation(using:.png,properties:[:])
+                    else { print(error?.localizedDescription ?? "No snapshot"); exit(1) }
+                    let target=URL(fileURLWithPath:"work/Native.png")
+                    do { try png.write(to:target);print("Rendered the ten-app WebKit fixture");exit(0) }
+                    catch { print(error);exit(1) }
+                }
+            }
+        }
+    }
+
+    private func examples() -> Snapshot {
+        let names = ["Safari","Terminal","Notes","Slack","Music","Mail","Messages","Photos","Preview","Calculator"]
+        let hours=[769,769,195,768,52,768,767,123,765,323]
+        let minutes=[0,3,18,42,86,216,580,1640,5170,16402]
+        let apps=names.enumerated().map { i,name in
+            let url=URL(fileURLWithPath:"work/icons/").appendingPathComponent(name+".png")
+            let icon=(try? Data(contentsOf:url)).map { "data:image/png;base64,"+$0.base64EncodedString() }
+            return Tile(id:i+1,name:name,age:Double(hours[i]*3600-i*64),front:i==0,
+                        away:Double(minutes[i]*60),min:0,icon:icon)
+        }
+        return Snapshot(days:32.15,apps:apps,reduce:false)
+    }
+}
+
+MainActor.assumeIsolated {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    let delegate = Attic()
+    app.delegate = delegate
+    withExtendedLifetime(delegate) { app.run() }
+}

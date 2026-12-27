@@ -39,3 +39,9 @@ footer i{font-style:normal;color:var(--gold);font-size:15px}
 .picked .charm{animation:bob 1.8s 1s ease-in-out 2}
 @keyframes bob{0%,100%{transform:translateY(-4px) rotate(-4deg)}40%{transform:translateY(-9px) rotate(5deg)}}
 
+dialog{color:#463133;background:#fff3df;border:0;padding:23px 28px;border-radius:20px;width:396px;max-height:90vh;box-shadow:0 5px 40px #130b1cd9}
+dialog::backdrop{background:#120c19aa;backdrop-filter:blur(5px)}
+dialog h2{font:700 25px Georgia,serif;margin:2px 0 10px}
+dialog p{font-size:13px;line-height:1.52}
+dialog button{border-radius:22px;background:#492d38;color:#fff3df;padding:9px 21px;display:block;margin-left:auto}
+

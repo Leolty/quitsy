@@ -81,12 +81,13 @@ function receive(data){
  updateList(!shown)
  if(!shown){
    shown=true;started=performance.now();previous=-1;lastPoke=-100
+   paint({days:days??0,t:0})
    frame=requestAnimationFrame(animate)
  }
 }
 const blankIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect x="10" y="10" width="80" height="80" rx="18" fill="#665263"/><text x="40" y="64" font-size="42" fill="white">?</text></svg>')
 function sleep(){
- shown=false;cancelAnimationFrame(frame);clearPick()
+ $('guide').close();shown=false;cancelAnimationFrame(frame);clearPick()
  turn=0;look=0;lookY=0;focusId=null;document.activeElement?.blur()
 }
 function reorder(name){
@@ -147,6 +148,7 @@ $('pip').onclick=poke
 $('order').onclick=()=>nativeCommand('sort')
 $('options').onclick=()=>nativeCommand('menu')
 document.addEventListener('keydown',e=>{
+ if($('guide').open)return
  if(e.key==='Escape')nativeCommand('hide')
  const t=e.target.closest('.app')
  if(!t)return
