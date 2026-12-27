@@ -1,60 +1,72 @@
-<p align="center"><img src="previews/Poke.gif" width="360" alt="Pip jumps, hides behind both fuzzy paws, peeks out and reaches back."></p>
-
+<p align="center"><img src="previews/Meet-Pip.gif" width="842" alt="Blueberry peeks, Apricot sends up little hearts, and Cocoa adjusts tiny glasses."></p>
 <h1 align="center">The Attic</h1>
+<p align="center">The longer you leave an app alone, the more web it collects.<br>Give Pip a poke to find the one you forgot.</p>
+<p align="center"><b>Private Mac preview · 0.2.0</b></p>
 
-<p align="center">Remember that app you opened three weeks ago?<br>Pip does.</p>
+<p align="center"><img src="previews/Tour.gif" width="510" alt="Pip plucks Calculator’s thread. The memory view ranks running apps and filters out recently used ones."></p>
 
-<p align="center"><b>Private Mac preview · 0.1.0</b></p>
+The walkthrough and screenshots use sample activity, resource figures and folder names. The Mac app reads your own running apps locally.
 
-Click the spider in the menu bar. Each app hangs from a strand of silk, with how long it’s been open and when you last had it in front. Poke Pip to tug on the one you’ve left alone longest. On a fresh start, Pip picks a long-running app.
+## Three things to try
 
-<p align="center"><img src="previews/Attic.png" width="560" alt="Pip on a sunlit attic sill above ten open Mac apps with their times."></p>
+1. **Poke Pip.** Watch a paw pull a thread to a forgotten app. Before Pip has enough observations, a poke finds a long-running app. Hold the pointer over an icon to part its web and see exact timestamps.
+2. **Find a heavy app you’ve left behind.** Click **Memory** or **CPU**, then **Away 15m+**. Poke Pip to highlight the largest reading among those apps. Click an app to visit it. Its **•••** menu can show it in Finder or request a normal quit after confirmation.
+3. **Rub Pip’s head** back and forth. Try the same poke on a sprout and an elder. **Dress Pip** previews all four ages and lets you choose an Apricot, Blueberry or Cocoa coat.
 
-The screenshot uses sample times. The app reads your own open apps locally.
+<p align="center"><img src="previews/Attic.png" width="490" alt="An elderly Pip wearing glasses guards ten real Mac icons."></p>
 
-## Give it a try
+## How a web grows
 
-- Move the pointer near Pip. Poke once, then watch which paw comes back down first.
-- Hold the pointer over an app to see timestamps down to the second. Click to switch to it. Right-click to request a normal quit, with confirmation.
-- Use **Recent first** to sort by time away, time open, or name. Apps launched within moments of one another can drift apart in the recent list as you work.
-- Scroll for more apps. The arrow keys move between icons when one has keyboard focus. Escape closes the panel. The three-dot menu has a short guide and **Quit The Attic**.
+Pip ages with time since your Mac last restarted, including sleep. A tiny sprout grows in stages at one day, seven days and thirty days. The wardrobe previews other ages without changing the clock.
 
-## Pip grows up
+<p align="center"><img src="previews/Growth.png" width="790" alt="Pip in three coats at four ages, from a sprout to an elder wearing glasses."></p>
 
-<p align="center"><img src="previews/Growth.png" width="810" alt="Pip after a restart, three days, twelve days and thirty days."></p>
+The **Open** label measures this running instance of the app. The line below measures time since it left the foreground. Background music can be playing even when the player has a web. The first corner appears after 15 minutes. It spreads after an hour, six hours, a day and a week. Bringing the app forward clears it.
 
-Pip grows with elapsed time since restart, including sleep. The first silk appears after 15 minutes away. More gathers over the next hours and days. Bringing the app to the foreground clears it.
+**Not seen yet** means Pip hasn’t seen the app in front. After a minute, **Away ≥ 1m** gives the lower bound. We only know the exact departure after observing a switch. Closing the panel keeps observing. Quitting The Attic clears the observations.
 
-**Open** measures the current running instance. The Attic asks macOS for the launch date, falling back to process start time. The app can have no windows and still be open. We list ordinary Dock apps and omit background helpers.
+## What’s using resources?
 
-**In front** means the active app. A player can make music in the background. A document can stay in front while you’re away. Pip doesn't read input or try to decide what had your attention.
+<table><tr>
+<td width="50%"><img src="previews/Memory.png" alt="Estimated physical footprint for each app, with its helper count and time away."></td>
+<td width="50%"><img src="previews/CPU.png" alt="Live CPU ranking with a short activity trace for each app."></td>
+</tr></table>
 
-**Not seen yet** means Pip hasn’t seen this app in front during the current observation period. **Away ≥ 2h** means it has been away for at least two hours. Only a switch away from an observed foreground app gives an exact last-in-front time.
+- **Memory** estimates physical footprint, including readable child processes. Bars compare the apps in the current list. Memory released after quitting can differ from that figure.
+- **CPU** compares consecutive samples every 2.5 seconds. One busy core reads 100%. A multi-core workload can go higher. The trace shows up to about 55 seconds. The order stays still while you point at a row.
+- **N/A** means there’s no usable reading. An asterisk flags partial coverage. Helpers running as independent system services may be missed. The list covers ordinary Dock apps, so the numbers don't add up to a whole-system total.
+- **Storage** counts allocated file blocks under a folder you choose, or under Applications. It lists up to 120 entries, largest first. Click a folder to go inside, or use ↗ to reveal an item in Finder. The scan skips symbolic links, inaccessible items, other volumes and dataless placeholders. Hard links are counted once. Shared blocks and APFS clones can affect totals. The scan is read-only. Removing files is a separate decision in Finder.
 
-## Run locally
+<table><tr>
+<td width="50%"><img src="previews/Storage.png" alt="Example storage scan with a ranked list of folders."></td>
+<td width="50%"><img src="previews/Wardrobe.png" alt="Previewing Blueberry Pip in bloom."></td>
+</tr></table>
 
-Requires macOS 14 or later. The local preview is ad-hoc signed for the build Mac’s architecture. It hasn’t been notarized. To make your own copy with the Apple command line tools and Swift 6, run these commands from the repo.
+## Run on your Mac
+
+The preview targets macOS 14 or later. Build for your Mac’s architecture with the Apple Command Line Tools and Swift 6. The local app is ad-hoc signed and hasn’t been notarized.
 
 ```sh
 scripts/build.sh
 open "build/The Attic.app"
 ```
 
-Add `--args --quiet` to the open command for a menu bar launch with the panel closed. Nothing is installed at login. Quitting The Attic clears its in-memory observations. Running apps and their ages are recovered when you open it again.
+Use `--args --quiet` after the open command for a menu bar launch with the panel closed. Click the hanging spider to open it again. Escape dismisses the panel. Right-click an app for actions. The three dots in the attic open the guide and **Quit The Attic**.
 
-## How it works
+No account, network service or activity database. The app listens to workspace events and reads app icons and launch dates. It samples resources only in the Memory and CPU views. The renderer pauses when the panel closes. No login item is installed. The local checkout remembers just the coat number in the ignored build directory. Standalone copies keep the coat in memory.
 
-- [Inventory](Sources/Inventory.swift) listens to workspace events and checks what’s running when you open the panel. [Visits](Sources/Visits.swift) keeps one last departure per live session. No activity log, account or network service.
-- [The Mac host](Sources/main.swift) owns the menu bar item, nonactivating panel, app actions and the local, nonpersistent WebKit view.
-- [Pip](Assets/pip.js) draws the coat with seeded fibres. The eyes, eyelids, articulated legs, palps and head move independently. The character is drawn at runtime. The GIF is just a preview. The renderer pauses when the panel closes and respects Reduce Motion.
-- [The attic](Assets/room.js) draws its own beams, skylight and sky. [The scene](Assets/live.js) connects real app icons, silk and the timing model.
+## How it's made
 
-## Check a change
+[AppKit](Sources/main.swift) manages a nonactivating panel with local WebKit content. [Inventory](Sources/Inventory.swift) checks Launch Services, then process birth time as needed. [Visits](Sources/Visits.swift) keeps each live app’s last observed departure. [Usage](Sources/Usage.swift) groups child processes and compares Mach time counters. [Storage](Sources/Storage.swift) walks directory metadata without opening files for reading.
 
-`scripts/test.sh` runs the clock tests and checks the WebKit panel using real running apps without printing their names. `scripts/switch-test.sh` briefly puts two temporary test apps in front to check switching and quitting. It targets only those fixtures. These test commands build under `work/`.
+[Pip](Assets/pip.js) is drawn in code. The [fibre painter](study/coats.cjs) caches the fur materials. The head, eyelids, limbs, sprout and paws are animated in real time. The [room](Assets/room.js), [webs](Assets/ui.js) and [gestures](Assets/live.js) use the same local scene for the app and the screen studies. Reduce Motion is supported.
 
-The optional scene tests use locally available Node, Playwright and Chromium. Run `node Tests/Scene.cjs` with the Playwright package available and optionally set `CHROME` to a Chromium executable. To reproduce the ten-app fixture on a Mac with those apps installed, run `bash study/icons.sh`, then run the test binary with `--example --verify`. The screenshot goes to `work/Native.png`. Only the app bundle under `build/` is for daily use.
+## Checks and previews
 
-## Before sharing
+- `scripts/test.sh` runs the clock, CPU, memory, storage and native panel checks. Only aggregate counts are printed.
+- `scripts/switch-test.sh` briefly opens two temporary apps inside the project and uses them to check switching and normal termination.
+- `node Tests/Scene.cjs` exercises the scene with 0, 1, 5 and 40 apps, filters, folder controls and wardrobe actions. This optional test uses Playwright with Chromium. Set `CHROME` for a custom executable.
+- The scripts in `study/` use synthetic observations for screenshots. Run `bash study/icons.sh` to obtain the icons from installed apps. The ten-app fixture uses Safari, Terminal, Notes, Slack, Music, Mail, Messages, Photos, Preview and Calculator. `node study/tour.cjs` and `python3 study/tour.py` make the walkthrough with Playwright and Pillow.
+- `scripts/package.sh` stages a fresh signed bundle and ZIP under the project. Test builds and temporary files stay under `work/`.
 
-Keep this preview private. The character study used the supplied spider screenshot as a visual reference. Revisit the design before a public release. The app icons in the preview belong to their respective owners.
+Keep this preview private. The original character study used a supplied screenshot as a visual reference. Revisit the character design before any public release. App icons belong to their respective owners.
