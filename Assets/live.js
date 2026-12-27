@@ -34,6 +34,7 @@ function stamp(a){
  return book.length?book.join('  ·  '):detail(a)
 }
 function inform(){
+ if(mode!=='apps'){if(mode!=='disk'||!folder)$('note').textContent=modeHint();return}
  const a=appOf(target)
  $('note').textContent=a?(chosen===a.id&&pickedUntil>performance.now()?pickText(a):detail(a)):
    focusId?detail(appOf(focusId)):hint
@@ -79,7 +80,8 @@ function updateList(resetScroll=false){
  if(chosen)tile(chosen)?.classList.add('picked')
  if(target)setTarget(target)
 }
-function receive(data){
+function receive(data,style){
+ if(Number.isInteger(style)&&style>=0&&style<=2)outfit=style
  lastSnapshot=Date.now()
  days=data.days??null;reduced=data.reduce||window.matchMedia('(prefers-reduced-motion: reduce)').matches
  items=data.apps.map(a=>{
@@ -88,15 +90,16 @@ function receive(data){
  })
  for(const id of images.keys())if(!appOf(id))images.delete(id)
  updateList(!shown)
+ if(mode==='cpu'||mode==='ram')renderMetrics()
  if(!shown){
-   shown=true;started=performance.now();previous=-1;lastPoke=-100
+   shown=true;resumeTools();started=performance.now();previous=-1;lastPoke=-100
    paint({days:days??0,t:0})
    frame=requestAnimationFrame(animate)
  }
 }
 const blankIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect x="10" y="10" width="80" height="80" rx="18" fill="#665263"/><text x="40" y="64" font-size="42" fill="white">?</text></svg>')
 function sleep(){
- $('guide').close();shown=false;cancelAnimationFrame(frame);clearPick()
+ idleTools();$('guide').close();shown=false;cancelAnimationFrame(frame);clearPick()
  turn=0;look=0;lookY=0;focusId=null;document.activeElement?.blur()
 }
 function reorder(name){
@@ -105,6 +108,8 @@ function reorder(name){
 function poke(){
  clearPick()
  lastPoke=(performance.now()-started)/1000
+ if(mode==="cpu"||mode==="ram"){pointToLeader();return}
+ if(mode==="disk"){if(folder?.entries?.length){$("files").scrollTop=0;$("note").textContent=folder.entries[0].name+"  ·  "+size(folder.entries[0].bytes)}return}
  const others=items.filter(a=>!a.front)
  const candidates=others.filter(a=>a.away!==null||a.min>=60)
  const pool=candidates.length?candidates:others.filter(a=>a.age!==null)
@@ -120,18 +125,19 @@ function poke(){
 function animate(now){
  if(!shown)return
  frame=requestAnimationFrame(animate)
- const active=now-movedAt<750||(now-started)/1000-lastPoke<2.5
+ const active=$("wardrobe").open||now-movedAt<750||(now-started)/1000-lastPoke<2.5
  if(previous!==-1&&now-previous<(reduced?210:active?14:30))return
  previous=now
+ if($('wardrobe').open){renderMirror(now);return}
  if(chosen&&now>=pickedUntil)clearPick()
  const t=(now-started)/1000,elapsed=t-lastPoke
  const tugs=target&&(!chosen||elapsed>.98||reduced)
- const side=anchorX<280?-1:1
- const x=tugs?(anchorX-280)/275:turn,y=tugs?.8:lookTargetY
+ const side=anchorX<290?-1:1
+ const x=tugs?(anchorX-290)/275:turn,y=tugs?.8:lookTargetY
  look+=.21*(x-look);lookY+=.21*(y-lookY)
  const pull=tugs?Math.min(1,Math.max(0,lookY*1.23)):0
  if(tugs){
-   const sx=280+side*(.55+.45*Math.min(1,Math.log(1+(days??0)/3)/Math.log(11)))*(93+pull*32),sy=173-31*pull
+   const sx=290+side*(.72+.28*Math.min(1,Math.log(1+(days??0)/3)/Math.log(11)))*(93+pull*32),sy=181-32*pull
    const bend=reduced?0:Math.sin(t*6)*4
    const d='M'+sx+' '+sy+' Q'+(sx+bend)+' '+(sy+50)+' '+anchorX+' '+anchorY
    const [glow,thread,dot]=line.children
@@ -149,19 +155,19 @@ function animate(now){
  else delete stage.canvas.dataset.resting
 }
 let lookTargetY=0
-document.onmousemove=e=>{movedAt=performance.now();turn=Math.max(-1,Math.min(1,(e.clientX-280)/200));lookTargetY=Math.max(-1,Math.min(1,(e.clientY-112)/120))}
-document.onmouseleave=()=>{turn=lookTargetY=0;if(!chosen)setTarget(null)}
+document.onmousemove=e=>{movedAt=performance.now();turn=Math.max(-1,Math.min(1,(e.clientX-290)/200));lookTargetY=Math.max(-1,Math.min(1,(e.clientY-112)/120))}
+document.onmouseleave=()=>{turn=lookTargetY=0;if(!chosen&&mode==='apps')setTarget(null)}
 $('rack').onscroll=()=>{
  if(!target)return
  const b=tile(target)?.querySelector('.charm').getBoundingClientRect()
- if(!b||b.y<225||b.y>innerHeight-47)clearPick()
+ if(!b||b.y<$("rack").getBoundingClientRect().top-6||b.y>innerHeight-47)clearPick()
  else{anchorX=b.x+b.width/2;anchorY=b.y+4}
 }
 $('pip').onclick=poke
 $('order').onclick=()=>nativeCommand('sort')
 $('options').onclick=()=>nativeCommand('menu')
 document.addEventListener('keydown',e=>{
- if($('guide').open)return
+ if($('guide').open||$('wardrobe').open)return
  if(e.key==='Escape')nativeCommand('hide')
  const t=e.target.closest('.app')
  if(!t)return

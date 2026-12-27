@@ -8,7 +8,7 @@ function loft(el){
  function line(d,w,s){c.strokeStyle=s;c.lineWidth=w;c.stroke(new Path2D(d))}
  function poly(d,s){c.fillStyle=s;c.fill(new Path2D(d))}
  function glow(x,y,sz,color){const g=c.createRadialGradient(x,y,0,x,y,sz);g.addColorStop(0,color);g.addColorStop(1,'transparent');dot(x,y,sz,g)}
- rect(0,0,560,202,grad(0,178,'#1e1828','#372638','#653b3a'))
+ rect(0,0,560,202,grad(0,178,'#211833','#352644','#634050'))
  for(let i=-1;i<16;i++) {
   let x=i*39+6
   rect(x,0,38,173,i%2?'#f6a06007':'#170e1922')
@@ -20,18 +20,18 @@ function loft(el){
  for(let i of [0,1]){
    c.save();if(i){c.translate(560,0);c.scale(-1,1)}
    c.translate(-20,96);c.rotate(-.48)
-   rect(0,-105,314,110,'#1c1624')
+   rect(0,-105,314,110,'#241b36')
    rect(0,0,315,25,'#140d1a55');rect(0,-14,314,23,grad(-14,9,'#49303a','#382232','#241420'))
    rect(0,7,314,1,'#a9674870');rect(0,-12,314,1,'#edab6c34')
    c.restore()
  }
- glow(280,122,250,'#eb8b4ec4')
+ glow(280,122,250,'#fea85f9a')
  const cx=280,cy=101
  for(const [radius,color] of [[105,'#402124'],[101,'#d1814e'],[99,'#6c3430'],[92,'#341929'],[89,'#ffc784']])dot(cx,cy,radius,color)
  c.save();c.beginPath();c.arc(cx,cy,88,0,7);c.clip()
- rect(186,0,191,190,grad(10,140,'#514473','#a26b91','#f69977','#ffda8b','#fff3c7'))
+ rect(186,0,191,190,grad(10,140,'#342f76','#8c6ebe','#f6959e','#ffda8b','#fff3c7'))
  for(let i=0;i<58;i++){let x=181+192*r(),y=13+73*r();dot(x,y,.25+r()*.75,'#fff9d9bd')}
- glow(311,74,50,'#ffcf7e99');dot(311,74,16,'#fff4c2')
+ glow(321,43,32,'#ffcf7e91');dot(321,43,11,'#fff1c5');dot(325,39,10,'#9d76af')
  for(let i=0;i<11;i++){let x=168+r()*197,y=r()*53+49;rect(x,y,r()*47,.7+r()*1.1,'#fff1b84c')}
  for(let j=0;j<3;j++){
    let d='M170 170'
@@ -46,6 +46,32 @@ function loft(el){
  for(let i=0;i<90;i++){
    const x=r()*560,y=r()*171,sz=.23+r()**3*1.18
    dot(x,y,sz,'#ffe2a663');if(sz>1.18)glow(x,y,7,'#ffcc6c55')
+ }
+ // Strings of warm glass lamps and a few leaves in the eaves.
+ function sprig(x,y,angle,l){
+    c.save();c.translate(x,y);c.rotate(angle);c.scale(l,l)
+    poly('M0 0 Q-15 0 -14 19 Q1 16 0 0',grad(0,19,'#699f91','#346772','#244456'))
+    line('M-1 1L-12 16',.6,'#b1e3a95e');c.restore()
+ }
+ for(const side of [1,-1]){
+    c.save()
+    if(side===-1){c.translate(560,0);c.scale(-1,1)}
+    for(let k=0;k<3;k++){
+      let h=[96,63,41][k]
+      const x=k*20+4
+      line('M'+x+' 0 q-10 '+(h*.5)+' 1 '+h,1.5,'#4c6860')
+      for(let j=0;j<Math.floor(h/12);j++){
+        sprig(x-1+3*sinus(j),j*12,j%2?-.93:.16,.54+.34*r())
+      }
+    }
+    line('M0 4 Q86 97 193 10',1.1,'#a47367')
+    for(let i=0;i<9;i++){
+      const u=.04+.112*i,x=172*u+21*u*u,y=4+186*u-180*u*u
+      line('M'+x+' '+y+'v6',1,'#fcbc77')
+      glow(x,y+7,17,'#ff8b37a9');glow(x,y+7,7,'#ffd45aca')
+      dot(x,y+7,2.4+r(),'#fff5be')
+    }
+    c.restore()
  }
  // The sill catches the last warm light.
  rect(0,163,560,23,grad(163,186,'#cb8250','#ffbd70','#a45834'))

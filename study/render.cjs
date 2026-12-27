@@ -3,7 +3,7 @@ const {pathToFileURL}=require('node:url')
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME})
  try{
- const p=await browser.newPage({viewport:{width:560,height:592},deviceScaleFactor:2})
+ const p=await browser.newPage({viewport:{width:580,height:680},deviceScaleFactor:2})
  p.on('pageerror',e=>{console.error(e);process.exitCode=1})
  p.on('console',msg=>{if(msg.type()==='error')console.error(msg.text())})
  const file=name=>pathToFileURL(path.resolve(name)).href
