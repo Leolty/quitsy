@@ -158,7 +158,7 @@ const Pip=(()=>{
           kx=(kx*v+3*sin(t*2+i)-h*7)*s;ky-=lift*.52
           fx*=s*v;fy+=-max(0,pop*13-i*3)
           if(i===3){
-            let paw=s===1?max(reach,up):0
+            let paw=s===1?max(reach,up):max(0,-reach)
             fx+=s*(paw*47-h*32);fy-=paw*69+h*22;ky-=paw*13
           }
           light(fx,5+min(0,knees[i][3]),21,5,'#19112c88')

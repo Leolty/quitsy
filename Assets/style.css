@@ -34,3 +34,8 @@ footer{flex:none;display:flex;align-items:center;justify-content:center;gap:9px;
 footer i{font-style:normal;color:var(--gold);font-size:15px}
 #note{max-width:510px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#rack p{text-align:center;padding-top:34px;color:#e0c3ab}
+#tug{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;display:none}
+.picked .charm{animation:bob 1.8s 1s ease-in-out 2}
+@keyframes bob{0%,100%{transform:translateY(-4px) rotate(-4deg)}40%{transform:translateY(-9px) rotate(5deg)}}
+

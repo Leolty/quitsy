@@ -1,0 +1,159 @@
+// The bridge exchanges simple snapshots and opaque session IDs. All rendering stays local.
+const nativeCommand=(action,id=0)=>window.webkit?.messageHandlers?.attic?.postMessage({action,id})
+let items=[],order='Recent first',days=0,shown=false,reduced=false
+let target=null,focusId=null,anchorX=0,anchorY=0,turn=0,look=0,lookY=0,lastPoke=-100,frame=0,started=0,previous=-1
+let pickedUntil=0,chosen=0
+const images=new Map()
+const hint='Poke Pip to find a forgotten app'
+const line=document.createElementNS('http://www.w3.org/2000/svg','svg')
+line.id='tug';line.innerHTML='<path fill="none" stroke="#ffc574" stroke-width="3" opacity=".17"/><path fill="none" stroke="#ffe0a5" stroke-width="1.1"/><circle r="3" fill="#fff1c1"/>'
+document.body.append(line)
+
+function sortItems(arr){
+ const byName=(a,b)=>a.name.localeCompare(b.name)||a.id-b.id
+ const byAge=(a,b)=>(b.age??-1)-(a.age??-1)||byName(a,b)
+ const recent=(a,b)=>Number(b.front)-Number(a.front)||Number(a.away===null)-Number(b.away===null)||
+   (a.away??0)-(b.away??0)||byAge(a,b)
+ const forgotten=(a,b)=>Number(a.front)-Number(b.front)||(b.away??b.min)-(a.away??a.min)||byAge(a,b)
+ return [...arr].sort({'Recent first':recent,'Longest open':byAge,'Away longest':forgotten,'Name':byName}[order])
+}
+function tile(id){return $('rack').querySelector('[data-id="'+id+'"]')}
+function appOf(id){return items.find(a=>a.id===id)}
+function detail(a){
+ if(!a)return hint
+ const last=a.front?'in front now':a.away!==null?'last in front '+span(a.away,true)+' ago':
+   a.min>=60?'not in front for at least '+span(a.min):'last focus unknown'
+ return a.name+'  ·  '+(a.age===null?'launch time unknown':'open '+span(a.age,true))+'  ·  '+last
+}
+function inform(){
+ const a=appOf(target)
+ $('note').textContent=a?(chosen===a.id&&pickedUntil>performance.now()?pickText(a):detail(a)):
+   focusId?detail(appOf(focusId)):hint
+}
+function pickText(a){
+ if(a.away===null&&a.min<60)return 'Long stay! '+a.name+' has been open '+span(a.age,true)+'.'
+ if(a.away===null)return a.name+' hasn’t been in front for at least '+span(a.min)+'.'
+ return a.name+' was last in front '+span(a.away,true)+' ago.'
+}
+function clearPick(){
+ tile(chosen)?.classList.remove('picked')
+ chosen=0;target=null;pickedUntil=0;line.style.display='none';inform()
+}
+function setTarget(id){
+ target=id
+ if(!id){line.style.display='none';inform();return}
+ const el=tile(id)
+ if(!el){clearPick();return}
+ const b=el.querySelector('.charm').getBoundingClientRect()
+ anchorX=b.x+b.width/2;anchorY=b.y+4
+ line.style.display='block'
+ inform()
+}
+function updateList(resetScroll=false){
+ const rack=$('rack'),pos=rack.scrollTop
+ const old=Number(document.activeElement?.dataset.id)
+ drawApps(sortItems(items),days)
+ if(items.length===0){
+   let note=document.createElement('p');note.textContent='Pip is waiting for your first app.';rack.append(note)
+ }
+ for(const a of items){
+   const el=tile(a.id)
+   el.setAttribute('aria-label',detail(a));el.title=detail(a)
+   el.onmouseenter=()=>{if(!chosen)setTarget(a.id)}
+   el.onmouseleave=()=>{if(!chosen&&target===a.id)setTarget(null)}
+   el.onfocus=()=>{focusId=a.id;inform()}
+   el.onblur=()=>{focusId=null;inform()}
+   el.onclick=()=>nativeCommand('visit',a.id)
+   el.oncontextmenu=e=>{e.preventDefault();nativeCommand('actions',a.id)}
+ }
+ rack.scrollTop=resetScroll?0:pos
+ if(old)tile(old)?.focus({preventScroll:true})
+ if(chosen)tile(chosen)?.classList.add('picked')
+ if(target)setTarget(target)
+}
+function receive(data){
+ days=data.days??null;reduced=data.reduce||window.matchMedia('(prefers-reduced-motion: reduce)').matches
+ items=data.apps.map(a=>{
+   if(a.icon)images.set(a.id,a.icon)
+   return {...a,icon:images.get(a.id)||blankIcon,age:a.age??null,away:a.away??null,min:a.min||0}
+ })
+ for(const id of images.keys())if(!appOf(id))images.delete(id)
+ updateList(!shown)
+ if(!shown){
+   shown=true;started=performance.now();previous=-1;lastPoke=-100
+   frame=requestAnimationFrame(animate)
+ }
+}
+const blankIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect x="10" y="10" width="80" height="80" rx="18" fill="#665263"/><text x="40" y="64" font-size="42" fill="white">?</text></svg>')
+function sleep(){
+ shown=false;cancelAnimationFrame(frame);clearPick()
+ turn=0;look=0;lookY=0;focusId=null;document.activeElement?.blur()
+}
+function reorder(name){
+ order=name;$('order').firstElementChild.textContent=name;clearPick();updateList(true)
+}
+function poke(){
+ clearPick()
+ lastPoke=(performance.now()-started)/1000
+ const others=items.filter(a=>!a.front)
+ const candidates=others.filter(a=>a.away!==null||a.min>=60)
+ const pool=candidates.length?candidates:others.filter(a=>a.age!==null)
+ if(!pool.length){$('note').textContent='Everyone’s here!';return}
+ const score=a=>candidates.length?(a.away??a.min):a.age
+ const a=pool.sort((a,b)=>score(b)-score(a)||(b.age??0)-(a.age??0))[0]
+ chosen=a.id;pickedUntil=performance.now()+5500
+ const el=tile(chosen)
+ const rack=$('rack'),rect=rack.getBoundingClientRect(),pos=el.getBoundingClientRect()
+ if(pos.top<rect.top||pos.bottom>rect.bottom)rack.scrollTop+=pos.top-rect.top
+ el.classList.add('picked');setTarget(chosen)
+}
+function animate(now){
+ if(!shown)return
+ frame=requestAnimationFrame(animate)
+ if(previous!==-1&&now-previous<(reduced?210:32))return
+ previous=now
+ if(chosen&&now>=pickedUntil)clearPick()
+ const t=(now-started)/1000,elapsed=t-lastPoke
+ const tugs=target&&(!chosen||elapsed>.98||reduced)
+ const side=anchorX<280?-1:1
+ const x=tugs?(anchorX-280)/275:turn,y=tugs?.8:lookTargetY
+ look+=.21*(x-look);lookY+=.21*(y-lookY)
+ const pull=tugs?Math.min(1,Math.max(0,lookY*1.23)):0
+ if(tugs){
+   const sx=280+side*(.55+.45*Math.min(1,Math.log(1+(days??0)/3)/Math.log(11)))*(93+pull*32),sy=173-31*pull
+   const bend=reduced?0:Math.sin(t*6)*4
+   const d='M'+sx+' '+sy+' Q'+(sx+bend)+' '+(sy+50)+' '+anchorX+' '+anchorY
+   const [glow,thread,dot]=line.children
+   for(const path of [glow,thread])path.setAttribute('d',d)
+   dot.setAttribute('cx',anchorX);dot.setAttribute('cy',anchorY)
+   line.style.opacity=String(.65+pull*.35)
+ }else line.style.opacity='0'
+ if(reduced&&stage.canvas.dataset.resting)return
+ paint({days:days??0,t:reduced?0:t,poke:reduced?12:elapsed,
+  lookX:reduced?0:look+.13*Math.sin(t*1.42),lookY:reduced?0:lookY+.09*Math.sin(t*2.2),reach:reduced?0:pull*.7*side})
+ if(reduced)stage.canvas.dataset.resting='yes'
+ else delete stage.canvas.dataset.resting
+}
+let lookTargetY=0
+document.onmousemove=e=>{turn=Math.max(-1,Math.min(1,(e.clientX-280)/200));lookTargetY=Math.max(-1,Math.min(1,(e.clientY-112)/120))}
+document.onmouseleave=()=>{turn=lookTargetY=0;if(!chosen)setTarget(null)}
+$('rack').onscroll=()=>{
+ if(!target)return
+ const b=tile(target)?.querySelector('.charm').getBoundingClientRect()
+ if(!b||b.y<225||b.y>innerHeight-47)clearPick()
+ else{anchorX=b.x+b.width/2;anchorY=b.y+4}
+}
+$('pip').onclick=poke
+$('order').onclick=()=>nativeCommand('sort')
+$('options').onclick=()=>nativeCommand('menu')
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')nativeCommand('hide')
+ const t=e.target.closest('.app')
+ if(!t)return
+ const choices=[...$('rack').querySelectorAll('.app')],i=choices.indexOf(t)
+ let d={ArrowDown:5,ArrowUp:-5,ArrowLeft:-1,ArrowRight:1}[e.key]
+ if(d){e.preventDefault();choices[i+d]?.focus()}
+ if(e.key==='F10'&&e.shiftKey){e.preventDefault();nativeCommand('actions',Number(t.dataset.id))}
+})
+function notice(text){$('note').textContent=text}
+nativeCommand('ready')
