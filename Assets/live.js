@@ -136,23 +136,30 @@ function animate(now){
  const x=tugs?(anchorX-290)/275:turn,y=tugs ? .8 : lookTargetY
  look+=.21*(x-look);lookY+=.21*(y-lookY)
  const pull=tugs?Math.min(1,Math.max(0,lookY*1.23)):0
- if(tugs){
-   const sx=290+side*(.72+.28*Math.min(1,Math.log(1+(days??0)/3)/Math.log(11)))*(93+pull*32),sy=181-32*pull
-   const bend=reduced?0:Math.sin(t*6)*4
-   const d='M'+sx+' '+sy+' Q'+(sx+bend)+' '+(sy+50)+' '+anchorX+' '+anchorY
-   const [glow,thread,dot]=line.children
-   for(const path of [glow,thread])path.setAttribute('d',d)
-   const f=chosen&&!reduced?Math.min(1,Math.max(0,(elapsed-1)*1.45)):1
-   const b=1-f
-   dot.setAttribute('cx',b*b*sx+2*b*f*(sx+bend)+f*f*anchorX)
-   dot.setAttribute('cy',b*b*sy+2*b*f*(sy+50)+f*f*anchorY)
-   line.style.opacity=String(.65+pull*.35)
- }else line.style.opacity='0'
- if(reduced&&stage.canvas.dataset.resting)return
- paint({days:days??0,t:reduced?0:t,poke:reduced?12:elapsed,pet:reduced?12:t-petStart,
+ if(reduced&&stage.canvas.dataset.resting&&!tugs){line.style.opacity='0';return}
+ const hands=paint({days:days??0,t:reduced?0:t,poke:reduced?12:elapsed,pet:reduced?12:t-petStart,
   lookX:reduced?0:look+.13*Math.sin(t*1.42),lookY:reduced?0:lookY+.09*Math.sin(t*2.2),reach:reduced?0:pull*.7*side})
  if(reduced)stage.canvas.dataset.resting='yes'
  else delete stage.canvas.dataset.resting
+ if(tugs){
+   const paw=hands[side],box=stage.canvas.getBoundingClientRect()
+   const sx=box.left+paw.x*box.width,sy=box.top+paw.y*box.height
+   const bend=reduced?0:Math.sin(t*6)*4
+   const top=$('rack').getBoundingClientRect().top
+   const charm=tile(target)?.querySelector('.charm').getBoundingClientRect()
+   if(charm){anchorX=charm.x+charm.width/2;anchorY=charm.y+6}
+   // Follow the real tip of the foreleg and thread between icons in the upper row.
+   const gap=anchorX-side*55+bend
+   const d=anchorY-top<145
+     ?'M'+sx+' '+sy+' Q'+(sx+bend)+' '+(sy+66)+' '+anchorX+' '+anchorY
+     :'M'+sx+' '+sy+' C'+sx+' '+(sy+57)+' '+gap+' '+(top-49)+' '+gap+' '+(top+15)+' L'+gap+' '+(anchorY-40)+' Q'+gap+' '+(anchorY-25)+' '+anchorX+' '+anchorY
+   const [glow,thread,dot]=line.children
+   for(const path of [glow,thread])path.setAttribute('d',d)
+   const f=chosen&&!reduced?Math.min(1,Math.max(0,(elapsed-1)*1.45)):1
+   const dew=thread.getPointAtLength(thread.getTotalLength()*f)
+   dot.setAttribute('cx',dew.x);dot.setAttribute('cy',dew.y)
+   line.style.opacity=String(.65+pull*.35)
+ }else line.style.opacity='0'
 }
 let lookTargetY=0
 document.onmousemove=e=>{movedAt=performance.now();turn=Math.max(-1,Math.min(1,(e.clientX-290)/200));lookTargetY=Math.max(-1,Math.min(1,(e.clientY-112)/120))}

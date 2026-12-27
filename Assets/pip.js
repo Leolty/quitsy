@@ -252,6 +252,7 @@ const Pip=(()=>{
     })
   }
   function draw(ctx,{x=0,y=0,scale=1,days=30,t=0,poke=12,lookX,lookY,reach=0,coat=0,pet=12}={}){
+    const hands={}
     c=ctx;c.imageSmoothingQuality='high'
     shade=coat;life=days<1?0:days<7?1:days<30?2:3
     let age=clamp(Math.log(1+days/3)/Math.log(11)),k=.72+.28*age
@@ -278,6 +279,10 @@ const Pip=(()=>{
           if(i===3){
             let paw=s===1?max(reach,reach<-.2?0:up):max(-reach,reach<-.2?up:0)
             fx+=s*(paw*47-h*32);fy-=paw*69+h*22;ky-=paw*13
+          }
+          if(i===3){
+            const point=c.getTransform().transformPoint({x:fx,y:fy-2})
+            hands[s]={x:point.x/ctx.canvas.width,y:point.y/ctx.canvas.height}
           }
           light(fx,5+min(0,knees[i][3]),21,5,'#19112c88')
           if(i<3)limb(s*56,-51-lift*.55,kx,ky,20,16,i>1)
@@ -315,6 +320,7 @@ const Pip=(()=>{
         }
       }
     })
+    return hands
   }
   // Cache only procedural fur, never faces or poses. A missing texture falls
   // back to the same painter, so the renderer can run in isolation.

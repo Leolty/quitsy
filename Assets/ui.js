@@ -3,7 +3,7 @@ loft($('sky'))
 const stage=$('pip').querySelector('canvas').getContext('2d')
 function paint(data){
  stage.setTransform(2,0,0,2,0,0);stage.clearRect(0,0,315,210)
- Pip.draw(stage,{x:157,y:181,scale:.70,coat:typeof outfit==='undefined'?0:outfit,...data})
+ return Pip.draw(stage,{x:157,y:181,scale:.70,coat:typeof outfit==='undefined'?0:outfit,...data})
 }
 const span=(n,long=false)=>{
  if(n===null)return 'unknown'
