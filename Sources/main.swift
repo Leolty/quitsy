@@ -21,10 +21,16 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     private var order = "Recent first"
     private var cached: Snapshot?
     private var retries = 0
+    #if ATTIC_TEST
     private let testing = CommandLine.arguments.contains("--verify")
     private let example = CommandLine.arguments.contains("--example")
     private let visibleTest = CommandLine.arguments.contains("--panel-test")
     private var baseline: NSRunningApplication?
+    #else
+    private let testing = false
+    private let example = false
+    #endif
+    private var firstLoad = true
 
     func applicationDidFinishLaunching(_ note: Notification) {
         if !testing && !example,
@@ -121,11 +127,16 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         showing = true
         position()
         update()
+        #if ATTIC_TEST
+        if testing && CommandLine.arguments.contains("--switch-test") { checkSwitch(); return }
         if testing && !visibleTest { if example { snapshotExample() } else { verify() }; return }
         baseline = NSWorkspace.shared.frontmostApplication
+        #endif
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(web)
+        #if ATTIC_TEST
         if testing && visibleTest { testInteraction(); return }
+        #endif
         if wasOpen { return }
         outside = NSEvent.addGlobalMonitorForEvents(matching:[.leftMouseDown,.rightMouseDown,.otherMouseDown]) { [weak self] _ in
             self?.hide()
@@ -153,7 +164,11 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     }
     private func update() {
         guard showing && loaded else { return }
+        #if ATTIC_TEST
         let snapshot = example ? examples() : inventory.snapshot()
+        #else
+        let snapshot = inventory.snapshot()
+        #endif
         cached = snapshot
         guard let data = try? JSONEncoder().encode(snapshot),let json = String(data:data,encoding:.utf8) else { return }
         web.evaluateJavaScript("receive(" + json + ")") { [weak self] _,error in
@@ -169,6 +184,8 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
               let action = request["action"] as? String else { return }
         if action == "ready" && !loaded {
             loaded = true
+            defer { firstLoad = false }
+            if firstLoad && CommandLine.arguments.contains("--quiet") { return }
             if showing { update() } else { show() }
             return
         }
@@ -280,6 +297,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         return im
     }
 
+    #if ATTIC_TEST
     // The verification run never selects, quits or prints the names of other applications.
     private func verify() {
         DispatchQueue.main.asyncAfter(deadline:.now()+1.6) {
@@ -367,7 +385,38 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         }
         return Snapshot(days:32.15,apps:apps,reduce:false)
     }
+    #endif
 }
+
+#if ATTIC_TEST
+extension Attic {
+    private func probeApp(_ name:String) -> NSRunningApplication? {
+        NSRunningApplication.runningApplications(withBundleIdentifier:"com.leolty.AtticFixture"+name).first
+    }
+    func checkSwitch() {
+        guard let alpha=probeApp("Alpha"), let beta=probeApp("Beta"),
+              let alphaID=cached?.apps.first(where:{ inventory.app(for:$0.id) == alpha })?.id else {
+            print("Fixtures missing")
+            exit(1)
+        }
+        let before = NSWorkspace.shared.frontmostApplication == beta
+        bringForward(alpha)
+        DispatchQueue.main.asyncAfter(deadline:.now()+1.25) {
+            let foreground = NSWorkspace.shared.frontmostApplication == alpha
+            let snap=self.inventory.snapshot()
+            let observed=snap.apps.contains { self.inventory.app(for:$0.id)==beta && ($0.away ?? -1) >= 0 }
+            let focused=snap.apps.first { $0.id==alphaID }?.front == true
+            let sent = alpha.terminate()
+            DispatchQueue.main.asyncAfter(deadline:.now()+1.25) {
+                let removed = !self.inventory.snapshot().apps.contains { $0.id == alphaID }
+                print("Started on Beta", before, "activated Alpha",foreground,"tracked switch",focused && observed,"normal quit",sent && removed)
+                _ = beta.terminate()
+                exit(foreground && focused && observed && sent && removed ? 0 : 1)
+            }
+        }
+    }
+}
+#endif
 
 MainActor.assumeIsolated {
     let app = NSApplication.shared
