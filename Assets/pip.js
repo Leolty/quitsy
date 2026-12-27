@@ -132,7 +132,7 @@ const Pip=(()=>{
         c.restore()
       })
       c.restore()
-      if(close>0){
+      if(close>0 && !purring){
         c.save();c.globalAlpha*=close
         const m=mid*2-83*open
         stroke('M-33 '+m*.15+' Q0 '+m*.85+' 33 '+m*.15,'#381e18',3.6)
@@ -148,7 +148,7 @@ const Pip=(()=>{
     [[40,22,32],[85,43,41],[132,72,48],[171,110,76],[217,163,114],[247,216,173],[255,248,218]]
   ]
   const cream=[[84,38,50],[156,83,69],[197,136,98],[240,190,136],[253,224,178],[255,244,214],[255,254,246]]
-  let shade=0,life=0,happy=0
+  let shade=0,life=0,happy=0,purring=false
   function bloom(x,y,r,spin,star=false){
     local(x,y,spin,r/12,r/12,()=>{
       for(let i=0;i<5;i++){
@@ -213,7 +213,7 @@ const Pip=(()=>{
     }
     stroke('M-6 6 Q0 1 6 6',metal,3.4)
   }
-  function face(age,gx,gy,blink,hide,peek,wiggle,t){
+  function face(age,gx,gy,blink,hide,peek,wiggle,t,snuggle,adjust){
     fur('head',0,0,103,90)
     const baby=life===0
     const rng=seeded(84)
@@ -227,7 +227,8 @@ const Pip=(()=>{
       for(const s of [-1,1]){
         glass(s*88,-5,7,1-blink*.18,gx,gy,true)
         const lid=1-max(blink,hide*(s===-1?1:1-peek))
-        glass(41*s,2,baby?36.6:34.8,lid,gx*5,gy*5)
+        glass(41*s,2,baby?36.6:34.8,lid*(1-snuggle),gx*5,gy*5)
+        if(snuggle>.72)stroke('M'+(41*s-26)+' 4 q26 -21 52 0','#501e36',4.2)
         // Little feathered eyebrows soften when Pip feels safe.
         const arch=-41-happy*3-wiggle*.16
         oval(s*40,arch,11,3.6,'#fff0c9de',s*(.22-.48*peek))
@@ -241,7 +242,7 @@ const Pip=(()=>{
         oval(0,35,8.1,3+6*joy,'#572036')
         oval(0,37+joy*2,5.4,2.8*joy,'#ff9b97')
       }else stroke('M-7 31 Q0 41 7 31','#5b2334',3.25)
-      if(life===3)glasses()
+      if(life===3)local(0,adjust*9,-.05*adjust,1,1,glasses)
       for(let s of [-1,1]){
         const raised=hide*(s===1?1-peek*.92:1)
         let x=s*(21+17*raised+sin(t*3+s)*1.7),y=62-56*raised+cos(t*4+s)*2-joy*3
@@ -250,19 +251,22 @@ const Pip=(()=>{
       }
     })
   }
-  function draw(ctx,{x=0,y=0,scale=1,days=30,t=0,poke=12,lookX,lookY,reach=0,coat=0}={}){
+  function draw(ctx,{x=0,y=0,scale=1,days=30,t=0,poke=12,lookX,lookY,reach=0,coat=0,pet=12}={}){
     c=ctx;c.imageSmoothingQuality='high'
     shade=coat;life=days<1?0:days<7?1:days<30?2:3
     let age=clamp(Math.log(1+days/3)/Math.log(11)),k=.72+.28*age
-    happy=bump(.93,1.19,1.72,2.03,poke)
+    const snuggle=bump(0,.18,.9,1.4,pet)
+    purring=snuggle>.7
+    const adjust=bump(.07,.42,1,1.23,poke)
+    happy=max(snuggle,bump(.93,1.19,1.72,2.03,poke))
     const h=bump(.1,.36,.83,1.32,poke),peek=bump(.52,.77,1.05,1.28,poke)
-    const pop=bump(0,.112,.124,.32,poke),up=bump(.95,1.28,1.35,1.8,poke)
+    const pop=bump(0,.112,.124,.32,poke)+(life===0?.56*bump(1.24,1.42,1.47,1.66,poke):0),up=bump(.95,1.28,1.35,1.8,poke)
     const settle=poke>.92?sin((poke-.92)*17)*exp(-4*(poke-.92)):0
-    const tilt=sin(t*1.4)*.047+.078*sin(t*.8)+.19*peek-.14*up
+    const tilt=sin(t*1.4)*.047+.078*sin(t*.8)+.19*peek-.14*up+snuggle*sin(10*t)*.11
     const bx=lookX??(.54*sin(t*1.24)+.18*sin(t*2.1)),by=lookY??(.31*cos(t*1.8))
     const breath=sin(t*2.7)*2.4+sin(t*1.4)
     const blink=(poke<1.64?0:1)*max(bump(1.48,1.56,1.6,1.735,t%5.8),bump(4.4,4.465,4.5,4.63,t%7.2))
-    const lift=pop*26-h*8+up*7+settle*6+breath
+    const lift=pop*(life===0?34:life===3?16:24)-h*8+up*7+settle*6+breath-snuggle*9
     local(x,y,0,scale*k,scale*k,()=>{
       light(0,-6,181,25,'#24132c80');light(0,-6,143,16,'#21122c85')
       const knees=[[105,-84,117,-48],[123,-77,143,-28],[114,-62,143,-9],[90,-52,110,4]]
@@ -296,10 +300,38 @@ const Pip=(()=>{
       })
       legs(2)
       const headScale=1+.028*(1-age)
-      local(bx*11-4,-95-lift,tilt,headScale*(1+.045*h),headScale*(1-.07*h),()=>face(age,bx,by,blink,h,peek,settle*9+sin(t*3)*1.7,t))
+      local(bx*11-4,-95-lift,tilt,headScale*(1+.045*h),headScale*(1-.07*h),()=>face(age,bx,by,blink,h,peek,settle*9+sin(t*3)*1.7,t,snuggle,adjust))
       legs(3)
+      if(pet<1.46){
+        for(let i=0;i<3;i++){
+          const u=clamp((pet-i*.19)/1.08),s=sin(PI*u)
+          if(s<.01)continue
+          local((i%2===0?1:-1)*(91+u*36),-119-u*94+i*6,.15*sin(t*8+i),s,s,()=>{
+            c.shadowBlur=7;c.shadowColor='#ff6788'
+            c.fillStyle=i===1?'#ffbb9c':'#ff6c94'
+            c.fill(new Path2D('M0 10 C-21 -3 -6 -15 0 -6 C7 -16 20 -3 0 10'))
+            oval(-5,-4,1.7,2.6,'#fff8dd',.7)
+          })
+        }
+      }
     })
   }
-  return {draw,seeded}
+  // Cache only procedural fur, never faces or poses. A missing texture falls
+  // back to the same painter, so the renderer can run in isolation.
+  function warm(){
+    const tasks=[]
+    for(const part of ['paw','leg','head','body']){
+      for(let i=0;i<(part==='paw'?1:3);i++){
+        const key=part+i,image=new Image()
+        tasks.push(new Promise(resolve=>{
+          image.onload=()=>{cache.set(key,image);resolve()}
+          image.onerror=resolve
+          image.src=window.atticFibres?.[key]||'Coats/'+key+'.png'
+        }))
+      }
+    }
+    return Promise.all(tasks)
+  }
+  return {draw,seeded,warm}
 })()
 
