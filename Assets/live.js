@@ -1,7 +1,7 @@
 // The bridge exchanges simple snapshots and opaque session IDs. All rendering stays local.
 const nativeCommand=(action,id=0)=>window.webkit?.messageHandlers?.attic?.postMessage({action,id})
 let items=[],order='Recent first',days=0,shown=false,reduced=false
-let lastSnapshot=0
+let lastSnapshot=0,petStart=-100,swipes=0,priorX=0,swipeDir=0,swipedAt=-1000
 let target=null,focusId=null,anchorX=0,anchorY=0,turn=0,look=0,lookY=0,lastPoke=-100,frame=0,started=0,previous=-1
 let pickedUntil=0,chosen=0,movedAt=-5000
 const images=new Map()
@@ -92,14 +92,14 @@ function receive(data,style){
  updateList(!shown)
  if(mode==='cpu'||mode==='ram')renderMetrics()
  if(!shown){
-   shown=true;resumeTools();started=performance.now();previous=-1;lastPoke=-100
+   document.body.classList.remove('rest');shown=true;petStart=-100;resumeTools();started=performance.now();previous=-1;lastPoke=-100
    paint({days:days??0,t:0})
    frame=requestAnimationFrame(animate)
  }
 }
 const blankIcon='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect x="10" y="10" width="80" height="80" rx="18" fill="#665263"/><text x="40" y="64" font-size="42" fill="white">?</text></svg>')
 function sleep(){
- idleTools();$('guide').close();shown=false;cancelAnimationFrame(frame);clearPick()
+ document.body.classList.add('rest');idleTools();$('guide').close();shown=false;cancelAnimationFrame(frame);clearPick()
  turn=0;look=0;lookY=0;focusId=null;document.activeElement?.blur()
 }
 function reorder(name){
@@ -107,7 +107,7 @@ function reorder(name){
 }
 function poke(){
  clearPick()
- lastPoke=(performance.now()-started)/1000
+ petStart=-100;lastPoke=(performance.now()-started)/1000
  if(mode==="cpu"||mode==="ram"){pointToLeader();return}
  if(mode==="disk"){if(folder?.entries?.length){$("files").scrollTop=0;$("note").textContent=folder.entries[0].name+"  ·  "+size(folder.entries[0].bytes)}return}
  const others=items.filter(a=>!a.front)
@@ -125,15 +125,15 @@ function poke(){
 function animate(now){
  if(!shown)return
  frame=requestAnimationFrame(animate)
- const active=$("wardrobe").open||now-movedAt<750||(now-started)/1000-lastPoke<2.5
+ const active=$("wardrobe").open||now-movedAt<750||(now-started)/1000-petStart<1.6||(now-started)/1000-lastPoke<2.5
  if(previous!==-1&&now-previous<(reduced?210:active?14:30))return
  previous=now
  if($('wardrobe').open){renderMirror(now);return}
  if(chosen&&now>=pickedUntil)clearPick()
  const t=(now-started)/1000,elapsed=t-lastPoke
- const tugs=target&&(!chosen||elapsed>.98||reduced)
+ const tugs=mode==="apps"&&target&&(!chosen||elapsed>.98||reduced)
  const side=anchorX<290?-1:1
- const x=tugs?(anchorX-290)/275:turn,y=tugs?.8:lookTargetY
+ const x=tugs?(anchorX-290)/275:turn,y=tugs ? .8 : lookTargetY
  look+=.21*(x-look);lookY+=.21*(y-lookY)
  const pull=tugs?Math.min(1,Math.max(0,lookY*1.23)):0
  if(tugs){
@@ -149,7 +149,7 @@ function animate(now){
    line.style.opacity=String(.65+pull*.35)
  }else line.style.opacity='0'
  if(reduced&&stage.canvas.dataset.resting)return
- paint({days:days??0,t:reduced?0:t,poke:reduced?12:elapsed,
+ paint({days:days??0,t:reduced?0:t,poke:reduced?12:elapsed,pet:reduced?12:t-petStart,
   lookX:reduced?0:look+.13*Math.sin(t*1.42),lookY:reduced?0:lookY+.09*Math.sin(t*2.2),reach:reduced?0:pull*.7*side})
  if(reduced)stage.canvas.dataset.resting='yes'
  else delete stage.canvas.dataset.resting
@@ -177,4 +177,20 @@ document.addEventListener('keydown',e=>{
  if(e.key==='F10'&&e.shiftKey){e.preventDefault();nativeCommand('actions',Number(t.dataset.id))}
 })
 function notice(text){$('note').textContent=text}
-nativeCommand('ready')
+$('pip').addEventListener('pointermove',e=>{
+ if(reduced||!shown)return
+ const x=e.clientX-290,y=e.clientY
+ if(Math.abs(x)>85||y<32||y>158)return
+ const dx=x-priorX
+ if(Math.abs(dx)<5)return
+ priorX=x
+ const now=performance.now()
+ if(now-swipedAt>450)swipes=0
+ if(Math.sign(dx)!==swipeDir){swipes++;swipeDir=Math.sign(dx)}
+ swipedAt=now
+ const t=(now-started)/1000
+ if(swipes>=4&&t-petStart>1.6&&t-lastPoke>1.55){
+   petStart=t;swipes=0
+ }
+})
+Pip.warm().then(()=>nativeCommand('ready'))

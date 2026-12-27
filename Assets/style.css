@@ -126,3 +126,11 @@ footer{color:#d6cadd;background:#171624}
 #options:hover{background:#493053}
 #flies i:nth-child(-n+3),#flies i:nth-last-child(-n+3){opacity:.2;width:1px;height:1px}
 
+#onlyAway[aria-pressed=true]{color:#ffdda3;background:#ffcc661f;border-color:#ffcc6680}
+#explain{flex:1;text-align:center}
+#resources .heavy{min-height:64px}
+#resources .heavy:last-child{border:0}
+#resources .select img{width:43px;height:43px}
+#rank .bigEmpty{min-height:212px}
+body.rest #flies i{animation-play-state:paused}
+

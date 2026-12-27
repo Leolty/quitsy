@@ -11,3 +11,5 @@ swiftc Sources/Usage.swift Tests/UsageTests.swift -o work/usage
 work/usage
 ATTIC_TEST=1 scripts/build.sh
 "work/Test Attic.app/Contents/MacOS/Attic" --verify
+"work/Test Attic.app/Contents/MacOS/Attic" --verify --resource-test
+

@@ -53,7 +53,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     private func publish<T:Encodable>(_ name:String,_ obj:T) {
         guard showing && loaded, let data = try? JSONEncoder().encode(obj),
               let json = String(data:data,encoding:.utf8) else { return }
-        web.evaluateJavaScript(name+"("+json+")")
+        web.evaluateJavaScript(name+"("+json+")") { _,err in if let err=err as NSError? {print("Bridge",name,err.userInfo["WKJavaScriptExceptionMessage"] ?? "error")} }
     }
     private func meter(_ enabled:Bool) {
         if enabled==measuring { return }
@@ -82,12 +82,18 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             if let pid=inventory.app(for:app.id)?.processIdentifier,pid>0 { roots[app.id]=pid }
         }
         let group=roots, current=sampleID
+        let missing=cached.apps.filter{roots[$0.id]==nil}.map(\.id)
         busy=true
         sampling.async { [usage,weak self] in
-            let stats=usage.collect(group)
+            let result=usage.collect(group)
+            let absent=missing.map{ AppUse(id:$0,ram:nil,cpu:nil,processes:0,incomplete:true) }
+            let stats=Readings(readings:result.readings+absent,memory:result.memory,cores:result.cores)
             DispatchQueue.main.async { [weak self] in
                 guard let self,self.sampleID==current else {return}
                 self.busy=false
+                #if ATTIC_TEST
+                print("Processes sampled",stats.readings.count,stats.readings.filter{$0.ram != nil}.count,stats.readings.filter{$0.cpu != nil}.count)
+                #endif
                 self.publish("readings",stats)
             }
         }
@@ -256,6 +262,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         position()
         update()
         #if ATTIC_TEST
+        if testing && CommandLine.arguments.contains("--resource-test") { checkResources(); return }
         if testing && CommandLine.arguments.contains("--switch-test") { checkSwitch(); return }
         if testing && !visibleTest { if example { snapshotExample() } else { verify() }; return }
         baseline = NSWorkspace.shared.frontmostApplication
@@ -303,7 +310,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         guard let data = try? JSONEncoder().encode(snapshot),let json = String(data:data,encoding:.utf8) else { return }
         web.evaluateJavaScript("receive(" + json + ", " + String(coat) + ")") { [weak self] _,error in
             if let error {
-                print("Scene error",error.localizedDescription)
+                print("Scene error",error.localizedDescription, (error as NSError).userInfo["WKJavaScriptExceptionMessage"] ?? "")
                 self?.inventory.resetIcons()
             }
         }
@@ -319,6 +326,12 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             if showing { update() } else { show() }
             return
         }
+        #if ATTIC_TEST
+        if testing,action=="meter",CommandLine.arguments.contains("--resource-test") {
+            meter(request["id"] as? Int == 1)
+            return
+        }
+        #endif
         guard showing && !testing else { return }
         let value=request["id"] as? Int ?? 0
         switch action {
@@ -464,6 +477,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 return els.length
               })()
               """) { value, error in
+                if let error=error as NSError? { print("verification exception", error.userInfo["WKJavaScriptExceptionMessage"] ?? "unknown",error.userInfo["WKJavaScriptExceptionLineNumber"] ?? -1) }
                 let n=value as? Int ?? -3
                 let count=self.cached?.apps.count ?? -4
                 let ages=self.cached?.apps.filter { $0.age != nil }.count ?? 0
@@ -545,6 +559,35 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
 extension Attic {
     private func probeApp(_ name:String) -> NSRunningApplication? {
         NSRunningApplication.runningApplications(withBundleIdentifier:"com.leolty.AtticFixture"+name).first
+    }
+    func checkResources() {
+        web.evaluateJavaScript("switchView('ram')")
+        DispatchQueue.main.asyncAfter(deadline:.now()+2.5) {
+            self.web.evaluateJavaScript("""
+              (() => {
+                const memory=resourceList().filter(row=>row.ram!=null).length
+                const cpu=resourceList().filter(row=>row.cpu!=null).length
+                const helpers=resourceList().reduce((n,row)=>n+Math.max(0,(row.processes??0)-1),0)
+                switchView("cpu")
+                const rows=document.querySelectorAll('#rank .heavy').length
+                switchView("disk")
+                return [memory,cpu,helpers,rows]
+              })()
+              """) { result,error in
+                guard let values=result as? [Int], values.count==4,values[0]>0,values[1]>0 else {
+                    print("No readings",result ?? "nil",error?.localizedDescription ?? "");exit(1)
+                }
+                print("Real panel: memory, CPU, helpers and total apps", values)
+                self.location=[Bundle.main.resourceURL!.appendingPathComponent("Assets")]
+                self.scan()
+                DispatchQueue.main.asyncAfter(deadline:.now()+1.3) {
+                    self.web.evaluateJavaScript("folder?.entries?.length ?? -1") { count,_ in
+                        print("Storage rows from app resources:",count ?? "unavailable","sampling stopped:",!self.measuring)
+                        exit((count as? Int ?? 0)>0 && !self.measuring ? 0:1)
+                    }
+                }
+            }
+        }
     }
     func checkSwitch() {
         guard let alpha=probeApp("Alpha"), let beta=probeApp("Beta"),

@@ -1,7 +1,13 @@
 // The top level views share one Pip. Sampling stops outside Memory and CPU.
 let mode='apps',outfit=0,previewOutfit=0,previewAge=0,dressPoke=-10,mirrorStart=0
 let stats=new Map(),histories=new Map(),metrics=null,waiting=false,folder=null,diskPending=false
-let holdOrder=false,leaderUntil=0
+let holdOrder=false,leaderUntil=0,onlyAway=false
+$('onlyAway').onclick=()=>{
+ onlyAway=!onlyAway
+ $('onlyAway').setAttribute('aria-pressed',String(onlyAway))
+ $('rank').replaceChildren();leaderUntil=0;renderMetrics()
+ $('note').textContent=modeHint()
+}
 const choices=['Apricot','Blueberry','Cocoa']
 const dayChoice=[.1,3,12,35]
 const names=['Sprout','Bud','Bloom','Elder']
@@ -42,6 +48,7 @@ function switchView(next){
  if(monitor){$('rank').replaceChildren();holdOrder=false;leaderUntil=0;renderMetrics()}
  else {stats.clear();histories.clear();metrics=null}
  if(mode==='disk'&&!diskPending&&!folder)emptyDisk()
+ if(mode==='disk'&&folder)diskResult(folder)
  if(mode!=='disk'&&diskPending)cancelDisk()
 }
 function idleTools(){
@@ -67,7 +74,7 @@ function readings(data){
  renderMetrics()
 }
 function resourceList(){
- return items.map(a=>({...a,...stats.get(a.id)})).sort((a,b)=>
+ return items.filter(a=>!onlyAway||(!a.front&&(a.away??a.min)>=900)).map(a=>({...a,...stats.get(a.id)})).sort((a,b)=>
    (b[mode]??-1)-(a[mode]??-1)||a.name.localeCompare(b.name))
 }
 function summary(a){
@@ -110,11 +117,20 @@ function renderMetrics(){
  if(mode!=='cpu'&&mode!=='ram')return
  const cpu=mode==='cpu',list=resourceList(),root=$('rank')
  const max=list[0]?.[mode]??0
+ const graphMax=cpu?Math.max(10,max,...list.map(a=>Math.max(0,...(histories.get(a.id)||[])))):max
  $('readout').textContent=!metrics?'Measuring…':cpu?metrics.cores+' cores  ·  live CPU':size(metrics.memory)+' installed'
- $('explain').textContent=cpu?'100% per core  ·  Last 55s':'Physical footprint  ·  Includes helpers'
+ $('explain').textContent=cpu?'100% per core  ·  Up to 55s':'Physical footprint  ·  Includes helpers'
+ if(!list.length){
+   const empty=element('div','bigEmpty')
+   empty.append(element('strong',null,onlyAway?'No webs yet':'No open apps'),element('span',null,onlyAway?'Apps will appear here once they’ve been away for 15 minutes.':'Your apps will appear here as they open.'))
+   if(onlyAway)empty.append(key('Show all apps',()=>$('onlyAway').click()))
+   root.replaceChildren(empty)
+   return
+ }
  const current=new Set(list.map(a=>a.id))
  for(const old of [...root.children])if(!current.has(+old.dataset.id))old.remove()
- const freeze=(holdOrder||root.contains(document.activeElement)||performance.now()<leaderUntil)&&root.childElementCount
+ const freeze=root.dataset.sorted==='yes'&&(holdOrder||root.contains(document.activeElement)||performance.now()<leaderUntil)&&root.childElementCount
+ root.dataset.sorted=max>0?"yes":"no"
  const initial= !root.childElementCount
  list.forEach((a,i)=>{
    let row=root.querySelector('[data-id="'+a.id+'"]')
@@ -126,13 +142,13 @@ function renderMetrics(){
    const n=a.processes
    val.append(element('small',null,n?n+(n===1?' process':' processes')+(a.incomplete?'*':''):''))
    row.querySelector('.select').title=stamp(a)+(a.incomplete?'  ·  Partial reading':'')
-   graph(row.querySelector('.trace'),a,max)
+   graph(row.querySelector('.trace'),a,graphMax)
  })
  if(initial)root.scrollTop=0
 }
 function pointToLeader(){
  const first=resourceList().find(a=>a[mode]!=null)
- if(!first){$('note').textContent='Waiting for a reading…';return}
+ if(!first){$('note').textContent=onlyAway&&!resourceList().length?'No apps have been away that long yet.':'Waiting for a reading…';return}
  const row=$('rank').querySelector('[data-id="'+first.id+'"]')
  if(!row)return
  row.scrollIntoView({block:'nearest'})
