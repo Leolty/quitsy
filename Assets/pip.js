@@ -71,7 +71,15 @@ const Pip=(()=>{
     const coated=document.createElement('canvas');coated.width=coated.height=800
     const ctx=coated.getContext('2d');ctx.filter='blur('+(face?1.4:1.9)+'px)';ctx.drawImage(can,0,0)
     ctx.filter='none';ctx.globalAlpha=.11;ctx.drawImage(can,0,0)
-    c=old;cache.set(part,coated);return coated
+    // Smaller layers avoid subpixel flicker on the feet as they move.
+    let result=coated
+    for(let step=0;step<((leg||paw)?2:1);step++){
+      const next=document.createElement('canvas')
+      next.width=next.height=result.width/2
+      next.getContext('2d').drawImage(result,0,0,next.width,next.height)
+      result=next
+    }
+    c=old;cache.set(part,result);return result
   }
   function fur(part,x,y,w,h,angle=0){local(x,y,angle,w/100,h/100,()=>c.drawImage(pelt(part),-133.333,-133.333,266.666,266.666))}
   function limb(x,y,X,Y,r,R,lit,tip=false) {
@@ -85,9 +93,18 @@ const Pip=(()=>{
   }
   function glass(x,y,size,open,dx,dy,small=false){
     local(x,y,0,size/35,size/35,()=>{
-      light(0,-1,51,54,'#2b0705')
-      if(open<.14){stroke('M-29 3 Q-2 16 29 3','#371a14',5);stroke('M-21 8 Q0 17 21 8','#efb778',1.4);return}
-      local(0,0,0,1,open,()=>{
+      // The eyelids cross the cornea. Its reflections stay on a round surface.
+      c.save()
+      const close=1-open,mid=6*close
+      c.globalAlpha*=.18+.81*open;light(0,-1,51,54,'#2b0705')
+      c.restore()
+      c.save()
+      if(close>0){
+        c.beginPath();c.moveTo(-39,0)
+        c.quadraticCurveTo(0,mid*2-83*open,39,0);c.quadraticCurveTo(0,mid*2+83*open,-39,0)
+        c.clip()
+      }
+      if(open>.035)local(0,0,0,1,1,()=>{
         oval(0,0,36.6,38.5,stops(c.createLinearGradient(0,-39,0,38),['#200e0c','#120907','#633625','#ffc48a']))
         oval(0,0,35.5,37,rad(-3,-10,48,'#241210','#1c0e0b','#4e2315','#cb853a'))
         c.save();c.clip()
@@ -113,6 +130,14 @@ const Pip=(()=>{
         }else oval(12,-13,8,11,'#fff7d4')
         c.restore()
       })
+      c.restore()
+      if(close>0){
+        c.save();c.globalAlpha*=close
+        const m=mid*2-83*open
+        stroke('M-33 '+m*.15+' Q0 '+m*.85+' 33 '+m*.15,'#381e18',3.6)
+        stroke('M-29 '+(m*.15+2)+' Q0 '+(m*.85+3)+' 29 '+(m*.15+2),'#d8a675',1.15)
+        c.restore()
+      }
     })
   }
   function face(age,gx,gy,blink,hide,peek,wiggle,t){
@@ -125,7 +150,7 @@ const Pip=(()=>{
     }
     local(gx*9,gy*6,0,1,1,()=>{
       for(const s of [-1,1]){
-        glass(s*91,-9,10.2,1-blink,gx,gy,true)
+        glass(s*91,-9,10.2,1-blink*.3,gx,gy,true)
         light(s*62,39,22,12,'#ff79465c')
         glass(42*s,-4,34.3-age*.35,1-max(blink,hide*(s===-1?1:1-peek)),gx*3.8,gy*3.4)
       }
@@ -142,12 +167,12 @@ const Pip=(()=>{
     c=ctx;c.imageSmoothingQuality='high'
     let age=clamp(Math.log(1+days/3)/Math.log(11)),k=.55+.45*age
     const h=bump(.1,.36,.83,1.32,poke),peek=bump(.52,.77,1.05,1.28,poke)
-    const pop=bump(0,.095,.11,.29,poke),up=bump(.95,1.28,1.35,1.8,poke)
+    const pop=bump(0,.112,.124,.32,poke),up=bump(.95,1.28,1.35,1.8,poke)
     const settle=poke>.92?sin((poke-.92)*17)*exp(-4*(poke-.92)):0
     const tilt=sin(t*1.4)*.047+.078*sin(t*.8)+.19*peek-.14*up
     const bx=lookX??(.54*sin(t*1.24)+.18*sin(t*2.1)),by=lookY??(.31*cos(t*1.8))
     const breath=sin(t*2.7)*2.4+sin(t*1.4)
-    const blink=max(bump(1.48,1.56,1.6,1.735,t%5.8),bump(4.4,4.465,4.5,4.63,t%7.2))
+    const blink=(poke<1.64?0:1)*max(bump(1.48,1.56,1.6,1.735,t%5.8),bump(4.4,4.465,4.5,4.63,t%7.2))
     const lift=pop*26-h*8+up*7+settle*6+breath
     local(x,y,0,scale*k,scale*k,()=>{
       light(0,-6,181,25,'#24132c80');light(0,-6,143,16,'#21122c85')
@@ -158,7 +183,7 @@ const Pip=(()=>{
           kx=(kx*v+3*sin(t*2+i)-h*7)*s;ky-=lift*.52
           fx*=s*v;fy+=-max(0,pop*13-i*3)
           if(i===3){
-            let paw=s===1?max(reach,up):max(0,-reach)
+            let paw=s===1?max(reach,reach<-.2?0:up):max(-reach,reach<-.2?up:0)
             fx+=s*(paw*47-h*32);fy-=paw*69+h*22;ky-=paw*13
           }
           light(fx,5+min(0,knees[i][3]),21,5,'#19112c88')

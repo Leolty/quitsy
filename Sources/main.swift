@@ -3,7 +3,8 @@ import WebKit
 
 final class LoftPanel: NSPanel {
     override var canBecomeKey: Bool { true }
-    override func cancelOperation(_ sender: Any?) { orderOut(nil) }
+    var onEscape: (() -> Void)?
+    override func cancelOperation(_ sender: Any?) { onEscape?() }
 }
 
 @MainActor
@@ -22,6 +23,8 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     private var retries = 0
     private let testing = CommandLine.arguments.contains("--verify")
     private let example = CommandLine.arguments.contains("--example")
+    private let visibleTest = CommandLine.arguments.contains("--panel-test")
+    private var baseline: NSRunningApplication?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         if !testing && !example,
@@ -49,6 +52,7 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         panel = LoftPanel(contentRect: rect, styleMask: [.nonactivatingPanel, .borderless],
                            backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
+        panel.onEscape = { [weak self] in self?.hide() }
         panel.isOpaque = false
         panel.hasShadow = true
         panel.backgroundColor = .clear
@@ -117,9 +121,11 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         showing = true
         position()
         update()
-        if testing { if example { snapshotExample() } else { verify() }; return }
+        if testing && !visibleTest { if example { snapshotExample() } else { verify() }; return }
+        baseline = NSWorkspace.shared.frontmostApplication
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(web)
+        if testing && visibleTest { testInteraction(); return }
         if wasOpen { return }
         outside = NSEvent.addGlobalMonitorForEvents(matching:[.leftMouseDown,.rightMouseDown,.otherMouseDown]) { [weak self] _ in
             self?.hide()
@@ -292,6 +298,38 @@ final class Attic: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 let ages=self.cached?.apps.filter { $0.age != nil }.count ?? 0
                 print("Native panel verification. Apps", count, "launch times", ages, "rendered", n, error?.localizedDescription ?? "")
                 exit(n == count ? 0 : 1)
+            }
+        }
+    }
+
+    private func testInteraction() {
+        DispatchQueue.main.asyncAfter(deadline:.now()+2) {
+            let check = """
+              (() => {
+                window.framesChecked = 0
+                const start=performance.now()
+                const original = paint
+                paint = x => { framesChecked++;original(x) }
+                document.getElementById("pip").click()
+              })()
+              """
+            self.web.evaluateJavaScript(check) { _,err in
+                if let err { print(err);exit(1) }
+                DispatchQueue.main.asyncAfter(deadline:.now()+2) {
+                    self.web.evaluateJavaScript("JSON.stringify([framesChecked,chosen,!!document.querySelector('.picked')])") { value,error in
+                        let first = NSWorkspace.shared.frontmostApplication
+                        print("Front app preserved:",self.baseline == first, "Panel visible:",self.panel.isVisible,
+                              "Frames in two seconds, chosen ID, tug:",value ?? "No response",error?.localizedDescription ?? "")
+                        self.hide()
+                        DispatchQueue.main.asyncAfter(deadline:.now()+0.2) {
+                            self.web.evaluateJavaScript("shown") { result,error in
+                                let sleeping = result as? Bool == false && !self.panel.isVisible
+                                print("Animation paused with panel:",sleeping)
+                                exit(sleeping && value != nil ? 0 : 1)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

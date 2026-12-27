@@ -45,3 +45,7 @@ dialog h2{font:700 25px Georgia,serif;margin:2px 0 10px}
 dialog p{font-size:13px;line-height:1.52}
 dialog button{border-radius:22px;background:#492d38;color:#fff3df;padding:9px 21px;display:block;margin-left:auto}
 
+#pip:hover{cursor:pointer}
+.app:hover img{filter:brightness(1.07)}
+.app:first-child:nth-last-child(1){width:20%}
+

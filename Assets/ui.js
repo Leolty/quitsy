@@ -42,7 +42,7 @@ function drawApps(apps,days){
     const name=document.createElement('b'),age=document.createElement('span'),last=document.createElement('span')
     name.textContent=a.name;age.textContent=a.age==null?'Open time ?':'Open '+span(a.age)
     last.className='when '+(a.front?'now':a.away===null?'muted':a.away>86400?'old':'')
-    last.textContent=a.front?'● In front':a.away!==null?span(a.away)+' ago':a.min>=60?'≥ '+span(a.min)+' ago':'Not seen yet'
+    last.textContent=a.front?'● In front':a.away!==null?span(a.away)+' ago':a.min>=60?'Away ≥ '+span(a.min):'Not seen yet'
     btn.append(charm,name,age,last);row.append(btn)
    })
    rack.append(row)

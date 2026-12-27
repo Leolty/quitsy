@@ -1,8 +1,9 @@
 // The bridge exchanges simple snapshots and opaque session IDs. All rendering stays local.
 const nativeCommand=(action,id=0)=>window.webkit?.messageHandlers?.attic?.postMessage({action,id})
 let items=[],order='Recent first',days=0,shown=false,reduced=false
+let lastSnapshot=0
 let target=null,focusId=null,anchorX=0,anchorY=0,turn=0,look=0,lookY=0,lastPoke=-100,frame=0,started=0,previous=-1
-let pickedUntil=0,chosen=0
+let pickedUntil=0,chosen=0,movedAt=-5000
 const images=new Map()
 const hint='Poke Pip to find a forgotten app'
 const line=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -24,6 +25,13 @@ function detail(a){
  const last=a.front?'in front now':a.away!==null?'last in front '+span(a.away,true)+' ago':
    a.min>=60?'not in front for at least '+span(a.min):'last focus unknown'
  return a.name+'  ·  '+(a.age===null?'launch time unknown':'open '+span(a.age,true))+'  ·  '+last
+}
+const precise=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'})
+function stamp(a){
+ const now=lastSnapshot,book=[]
+ if(a.age!=null)book.push('Opened '+precise.format(now-1000*a.age))
+ if(!a.front&&a.away!=null)book.push('Last in front '+precise.format(now-1000*a.away))
+ return book.length?book.join('  ·  '):detail(a)
 }
 function inform(){
  const a=appOf(target)
@@ -58,7 +66,7 @@ function updateList(resetScroll=false){
  }
  for(const a of items){
    const el=tile(a.id)
-   el.setAttribute('aria-label',detail(a));el.title=detail(a)
+   el.setAttribute('aria-label',detail(a));el.title=stamp(a)
    el.onmouseenter=()=>{if(!chosen)setTarget(a.id)}
    el.onmouseleave=()=>{if(!chosen&&target===a.id)setTarget(null)}
    el.onfocus=()=>{focusId=a.id;inform()}
@@ -72,6 +80,7 @@ function updateList(resetScroll=false){
  if(target)setTarget(target)
 }
 function receive(data){
+ lastSnapshot=Date.now()
  days=data.days??null;reduced=data.reduce||window.matchMedia('(prefers-reduced-motion: reduce)').matches
  items=data.apps.map(a=>{
    if(a.icon)images.set(a.id,a.icon)
@@ -111,7 +120,8 @@ function poke(){
 function animate(now){
  if(!shown)return
  frame=requestAnimationFrame(animate)
- if(previous!==-1&&now-previous<(reduced?210:32))return
+ const active=now-movedAt<750||(now-started)/1000-lastPoke<2.5
+ if(previous!==-1&&now-previous<(reduced?210:active?14:30))return
  previous=now
  if(chosen&&now>=pickedUntil)clearPick()
  const t=(now-started)/1000,elapsed=t-lastPoke
@@ -126,7 +136,10 @@ function animate(now){
    const d='M'+sx+' '+sy+' Q'+(sx+bend)+' '+(sy+50)+' '+anchorX+' '+anchorY
    const [glow,thread,dot]=line.children
    for(const path of [glow,thread])path.setAttribute('d',d)
-   dot.setAttribute('cx',anchorX);dot.setAttribute('cy',anchorY)
+   const f=chosen&&!reduced?Math.min(1,Math.max(0,(elapsed-1)*1.45)):1
+   const b=1-f
+   dot.setAttribute('cx',b*b*sx+2*b*f*(sx+bend)+f*f*anchorX)
+   dot.setAttribute('cy',b*b*sy+2*b*f*(sy+50)+f*f*anchorY)
    line.style.opacity=String(.65+pull*.35)
  }else line.style.opacity='0'
  if(reduced&&stage.canvas.dataset.resting)return
@@ -136,7 +149,7 @@ function animate(now){
  else delete stage.canvas.dataset.resting
 }
 let lookTargetY=0
-document.onmousemove=e=>{turn=Math.max(-1,Math.min(1,(e.clientX-280)/200));lookTargetY=Math.max(-1,Math.min(1,(e.clientY-112)/120))}
+document.onmousemove=e=>{movedAt=performance.now();turn=Math.max(-1,Math.min(1,(e.clientX-280)/200));lookTargetY=Math.max(-1,Math.min(1,(e.clientY-112)/120))}
 document.onmouseleave=()=>{turn=lookTargetY=0;if(!chosen)setTarget(null)}
 $('rack').onscroll=()=>{
  if(!target)return
