@@ -66,21 +66,45 @@ extension Quitsy {
             weak let old=home;hide();await until{old==nil};check(old==nil,"the window stayed in memory")
             print("ok closing frees the window")
             show(sample:Example.picture());await until{home?.stage != nil};await wait(1800)
+            var asked=[Int](),gone=true
+            let really=home!.quit!;home!.quit={a in asked.append(a.id);return gone ? really(a):true}
             let a=home!.rows[3].id,b=home!.rows[4].id
-            home!.select(a);home!.askQuit();check(home!.subject?.id==b && home!.leaving[a] != nil);same("the next one is chosen after Quit")
+            home!.select(a);home!.press();check(home!.subject?.id==a && home!.face == .quitting && !home!.canPress && home!.leaving[a] != nil && home!.stage!.fading.contains(a));await wait(450);snap("quitting")
             let after=home!.stage!.cord(b)!.place
-            await until{home!.stage!.resident.act == .cling};await until{!home!.rows.contains{$0.id==a}}
-            check(home!.stage!.cord(a) != nil && home!.stage!.cord(b)!.place==after && !home!.reading.2.contains("has quit"),home!.reading.2);same("nobody moves up while it hangs there")
-            await until{home!.stage!.cord(a)==nil};await until{home!.reading.2.hasSuffix("has quit.")};await until{home!.stage!.cord(b)!.place<after};same("bitten through, said, and the gap closes")
-            await until{home!.stage!.resident.act == .still};check(home!.stage!.expected.isEmpty);same("and comes home")
-            // Three at once, then two that leave by themselves.
-            for _ in 0..<3 {home!.select(home!.rows.first{home!.leaving[$0.id]==nil}!.id);home!.askQuit();await wait(120)}
-            await until{home!.stage!.expected.isEmpty && home!.stage!.resident.act == .still};check(home!.rows.count==18);same("three in a row")
-            sampleData.removeLast(2);update();await wait(300);check(home!.rows.count==16 && !home!.stage!.resident.busy);same("apps that quit by themselves just drop")
-            home!.quit={_ in true};let stay=home!.rows[1...4].map(\.id)
-            for id in stay {home!.select(id);home!.askQuit();await wait(60)}
-            await until{home!.stage!.resident.act == .cling};await until{home!.leaving.isEmpty};await until{home!.stage!.resident.act == .still}
-            check(stay.allSatisfy{id in home!.stage!.cord(id) != nil && home!.rows.contains{$0.id==id}});same("apps that stay keep their threads, and the spider comes home")
+            // Somebody who thinks nothing happened, and clicks and clicks.
+            let since=CACurrentMediaTime();var told=0.0,calm=0.0
+            while CACurrentMediaTime()-since<4 {
+                home!.press();await wait(70)
+                if told==0,home!.reading.2.hasSuffix("has quit.") {told=CACurrentMediaTime()-since}
+                if calm==0,home!.stage!.cord(a)==nil {calm=CACurrentMediaTime()-since}
+            }
+            check(asked==[a],"clicked through to \(asked.count) apps");check(told>0 && told<1,"told after \(told) s");check(calm>0 && calm<3,"down after \(calm) s")
+            print(String(format:"ok clicking on quits nobody else. Said after %.1f s, down after %.1f s",told,calm))
+            await until{home!.canPress};check(home!.subject?.id==b && home!.face == .quit && home!.stage!.cord(b)!.place<after);same("then it is the next one's turn")
+            await until{home!.stage!.resident.act == .still};check(home!.stage!.expected.isEmpty && home!.stage!.fading.isEmpty);same("and the spider comes home")
+            // Five in a row, chosen one by one. None may hang about after it has quit.
+            let five=home!.rows[1...5].map(\.id),from=CACurrentMediaTime();asked=[]
+            for id in five {home!.select(id);home!.press();await wait(250)}
+            await until{five.allSatisfy{home!.stage!.cord($0)==nil}};let took=CACurrentMediaTime()-from
+            check(asked==five && took<4.5,"\(asked.count) asked, \(took) s");print(String(format:"ok five in a row, down after %.1f s",took))
+            await until{home!.stage!.resident.act == .still && home!.canPress};check(home!.stage!.expected.isEmpty && home!.leaving.isEmpty && home!.rows.count==home!.stage!.cords.count)
+            let left=home!.rows.count
+            sampleData.removeLast(2);update();await wait(300);check(home!.rows.count==left-2 && !home!.stage!.resident.busy);same("apps that quit by themselves just drop")
+            // Some stay open, to ask about saving.
+            gone=false;var shown=0;home!.bring={_ in shown+=1};let stay=home!.rows[1...4].map(\.id)
+            for id in stay {home!.select(id);home!.press();await wait(60)}
+            await until{home!.leaving.isEmpty};await wait(150);check(home!.face == .show && home!.canPress && home!.reading.2==Words.refused(with:3),home!.reading.2);await wait(200);snap("stayed")
+            await until{home!.stage!.resident.act == .still};check(stay.allSatisfy{id in home!.stage!.cord(id) != nil && home!.rows.contains{$0.id==id}} && home!.stage!.fading.isEmpty);same("apps that stay keep their threads, and it says so")
+            asked=[];home!.press();check(shown==1 && asked.isEmpty && home!.face == .quit);same("Show brings it forward")
+            // Somebody goes on to another one meanwhile, and is told all the same.
+            home!.select(stay[0]);home!.press();home!.press();let other=home!.rows[7].id;home!.select(other)
+            await until{home!.leaving.isEmpty};await wait(150);check(home!.subject?.id==other && home!.reading.2.contains(" is still open.") && home!.face == .quit,home!.reading.2);same("one that stays is mentioned, whoever is chosen")
+            // A list that changes by itself doesn't change what Quit is about to do.
+            await until{home!.stage!.resident.act == .still};home!.sort(.cpu);home!.hover(true);let aim=home!.subject!.id
+            for i in sampleData.indices where sampleData[i].id != aim {sampleData[i].use=AppUse(id:sampleData[i].id,ram:1,cpu:99-Double(i),processes:1,incomplete:false)}
+            update();check(home!.subject?.id==aim && home!.rows[0].id != aim);home!.hover(false);update();check(home!.subject?.id==home!.rows[0].id);home!.sort(.open);await wait(900);same("nobody else is chosen while the pointer is on Quit")
+            // One of them does quit later on.
+            sampleData.removeAll{$0.id==stay[2]};update();check(home!.stage!.cord(stay[2])==nil);same("and one that quits later drops")
             show(sample:Example.picture(fresh:true));await until{home?.stage != nil};check(home!.stage!.resident.act == .descend);await until{home!.stage!.resident.act == .still};same("a new one comes down after a restart")
             show(sample:Example.picture(count:55));await until{home?.stage != nil};await wait(1500);check(home!.stage!.cords.count==55);same("55 apps fit")
             // What hangs still can be clicked: sweep along the wall and stop on each.
@@ -209,10 +233,26 @@ extension Quitsy {
                 print("Session identity check failed");exit(1)
             }
             print("Alpha exited and relaunched. Stale request rejected.")
+            // Beta is still there, and says so.
+            home?.select(second.id);await until{home?.stayed[second.id] != nil};guard home?.face == .show,home?.leaving.isEmpty==true else{print("Beta wasn't mentioned");exit(1)}
+            print("Beta stayed open, and it says so.")
+            // One that takes its time, with somebody clicking on, and one that only leaves the Dock.
+            let gamma=try await open("Gamma"),delta=try await open("Delta")
+            await until{Set(home?.rows.map(\.process) ?? []).isSuperset(of:[gamma.processIdentifier,delta.processIdentifier])}
+            guard let slow=home?.rows.first(where:{$0.process==gamma.processIdentifier}),let shy=home?.rows.first(where:{$0.process==delta.processIdentifier}),let real=home?.quit else{print("Gamma and Delta didn't show up");exit(1)}
+            var asked=[Int]();home?.quit={a in asked.append(a.id);return real(a)}
+            let from=Date();home?.select(slow.id)
+            while Date().timeIntervalSince(from)<4 {home?.press();try await Task.sleep(nanoseconds:80_000_000)}
+            guard asked==[slow.id],gamma.isTerminated,home?.rows.contains(where:{$0.id==slow.id})==false else{print("Gamma check failed",asked.count,gamma.isTerminated);exit(1)}
+            print("Gamma took 2.5 s to quit. Fifty clicks meanwhile reached nobody else.")
+            home?.select(shy.id);home?.press();await until{home?.rows.contains{$0.id==shy.id}==false}
+            guard !delta.isTerminated,home?.leaving[shy.id]==nil,home?.rows.contains(where:{$0.id==shy.id})==false else{print("Delta check failed");exit(1)}
+            print("Delta left the Dock and the wall.")
+            _=delta.terminate();home?.quit=real
             _=requestQuit(a);_=requestQuit(second)
-            await until{next.isTerminated && beta.isTerminated}
-            guard next.isTerminated,beta.isTerminated else{print("Fixture cleanup failed");exit(1)}
-            print("Both fixtures exited normally.")
+            await until{next.isTerminated && beta.isTerminated && delta.isTerminated}
+            guard next.isTerminated,beta.isTerminated,delta.isTerminated else{print("Fixture cleanup failed");exit(1)}
+            print("All fixtures exited normally.")
             hide();NSApp.terminate(nil)
         } catch {print("Fixture error",error);exit(1)}
     }

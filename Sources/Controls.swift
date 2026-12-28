@@ -58,9 +58,13 @@ extension NSColor {
 }
 
 @MainActor final class QuitButton:NSButton {
-    private var over=false {didSet{needsDisplay=true}}
+    enum Face {case quit,quitting,show}
+    var face=Face.quit {didSet{if face != oldValue {needsDisplay=true}}}
+    // It still takes clicks while it rests, so that they land nowhere else.
+    var resting=false {didSet{if resting != oldValue {needsDisplay=true}}}
+    var over=false {didSet{needsDisplay=true}}
     init(_ target:AnyObject,_ action:Selector){
-        super.init(frame:Box(x:0,y:0,width:78,height:32))
+        super.init(frame:Box(x:0,y:0,width:88,height:32))
         title="";isBordered=false;focusRingType = .none;self.target=target;self.action=action
     }
     required init?(coder:NSCoder){fatalError()}
@@ -73,9 +77,9 @@ extension NSColor {
     override func mouseExited(with event:NSEvent){over=false}
     override func draw(_ rect:Box){
         let shape=NSBezierPath(roundedRect:bounds.insetBy(dx:1,dy:1),xRadius:9.5,yRadius:9.5)
-        NSColor.linen.withAlphaComponent(!isEnabled ? 0.05:isHighlighted ? 0.32:over ? 0.24:0.15).setFill();shape.fill()
+        NSColor.linen.withAlphaComponent(resting ? 0.05:isHighlighted ? 0.32:over ? 0.24:0.15).setFill();shape.fill()
         NSColor.linen.withAlphaComponent(window?.firstResponder===self ? 0.9:0.30).setStroke();shape.lineWidth=0.8;shape.stroke()
-        ink(Words.quitApp,bounds,font:.rounded(14,.semibold),color:NSColor.linen.withAlphaComponent(isEnabled ? 1:0.45),align:.center)
+        ink(face == .quit ? Words.quitApp:face == .show ? Words.show:Words.quitting,bounds,font:.rounded(14,.semibold),color:NSColor.linen.withAlphaComponent(resting ? 0.6:1),align:.center)
     }
 }
 

@@ -22,6 +22,11 @@ const wrong = await ask(`(async () => {
   const whole = s => s.cords.filter(c => c.cut === null), any = l => l[roll(l.length)];
   const at = () => letters.spider.state + '/' + letters.cords.length + ' ' + demo.spider.state + '/' + demo.cords.length;
   await run(3);
+  // Clicking on and on quits one app and nobody else.
+  const button = document.getElementById('quit'), before = whole(demo).length; button.click(); let down = 0;
+  for (let t = 0.1; t < 5; t += 0.1) { await run(0.1); button.click(); if (!down && whole(demo).length < before) down = t; }
+  if (whole(demo).length !== before - 1 || !down || down > 3) wrong.push('clicking on: ' + (before - whole(demo).length) + ' apps quit, the first after ' + down.toFixed(1) + ' s');
+  await run(3);
   for (let n = 0; n < ${Number(rounds)}; n++) {
     const did = [];
     for (let k = 2 + roll(9); k > 0; k--) {
@@ -40,7 +45,7 @@ const wrong = await ask(`(async () => {
     if (!['Quitsy', 'Bitsy'].includes(quitsy.name) || spelt !== quitsy.name.length) bad.push('it says ' + quitsy.name + ', with ' + spelt + ' letters');
     if (there !== hung) bad.push(there + ' apps, ' + hung + ' on the wall');
     if (whole(demo).some(c => c.held) || whole(letters).some(c => c.held)) bad.push('a thread is still held');
-    if (document.getElementById('quit').disabled) bad.push('Quit is still off');
+    if (document.getElementById('quit').classList.contains('rest') || document.getElementById('quit').hidden) bad.push('Quit is still off');
     if (bad.length) { wrong.push('round ' + n + ': ' + bad.join(', ') + '\\n    after ' + did.join(', ')); if (wrong.length > 5) break; }
   }
   return wrong;

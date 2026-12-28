@@ -107,7 +107,9 @@ extension Shaders {
         }
         if(hour==1)rgb*=half3(1.02h,.95h,.87h);
         if(hour==2)rgb*=mix(half3(.76h,.79h,.93h),half3(1.0h,.90h,.80h),half(ss(.25,.85,in.pt.x/r.view.x)));
-        rgb*=1.h+.10h*half(in.more.y);
+        // Warm while it is pointed at, faded while it has been asked to quit.
+        half warm=half(max(0.,in.more.y)),gone=half(max(0.,-in.more.y));
+        rgb=mix(rgb,half3(dot(rgb,half3(.3h,.59h,.11h))),.75h*gone)*(1.h+.10h*warm-.48h*gone);
         half a=c.a*half(in.turn.w);
         return half4(rgb*a,a);
     }

@@ -18,6 +18,7 @@ struct Tile {
     var born: Date?
     var kept = false
     var launch: Date?
+    var docked = true                // has a place in the Dock right now
     var colors = [Int]()
     static func protected(_ key:String)->Bool {
         // These system surfaces normally run outside the regular Dock list.
@@ -127,7 +128,8 @@ final class Inventory: NSObject {
             let key = app.bundleIdentifier ?? app.bundleURL?.path ?? name
             return Tile(id:id, name:name, age:dates[id].map { max(0,now.timeIntervalSince($0)) },
                         front: visits.inFront == id, away:t.away, min:t.minimum,
-                        key:key, process:app.processIdentifier, launch:dates[id])
+                        key:key, process:app.processIdentifier, launch:dates[id],
+                        docked:app.activationPolicy == .regular)
         }.sorted { $0.id < $1.id }
         return Snapshot(days:Self.bootTime().map { max(0, now.timeIntervalSince($0)/86400) },
                         apps:apps, reduce:workspace.accessibilityDisplayShouldReduceMotion)

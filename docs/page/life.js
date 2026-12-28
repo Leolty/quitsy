@@ -159,6 +159,8 @@ export class Resident {
 
   // MARK: Errands
   fetch(c) { if (this.target === c) this.called = false; if (this.target === c || this.next.includes(c)) return; this.next.push(c); if (idle.includes(this.state)) this.begin(); }
+  /** Whether it is on its way to this one, or about to set out. */
+  minds(c) { return this.target === c || (this.next[0] === c && (!this.target || this.state === 'watch')); }
   allow() { this.permitted = true; }
   callOff(c) { this.next = this.next.filter(o => o !== c); if (this.target === c) this.called = true; }
   begin() {
@@ -218,16 +220,16 @@ export class Resident {
         if (!c) { this.set('still'); break; }
         speed = 13;
         const p = c.center; this.face = clip(atan2(p[0] - head[0], 260) * 1.05, -1.15, 0.9); look(p, false); want.turn = this.face;
-        if (time > 0.34) this.set('crouch');
+        if (time > 0.22) this.set('crouch');
         break;
       }
       case 'crouch': {
         if (!c) { this.set('still'); break; }
         look(c.center, false); want.turn = this.face;
-        const u = sat(time / 0.24);
-        want.height = -0.23 * u; want.tail = -0.10 + 0.16 * sin(time * 30) * sat(time / 0.1) * sat((0.44 - time) / 0.1); want.lift += 0.12; stiff = 20;
+        const u = sat(time / 0.18);
+        want.height = -0.23 * u; want.tail = -0.10 + 0.16 * sin(time * 30) * sat(time / 0.1) * sat((0.32 - time) / 0.1); want.lift += 0.12; stiff = 20;
         if (c.cut !== null) { this.target = null; this.set('still'); break; }
-        if (time > 0.50) this.leap(c);
+        if (time > 0.36) this.leap(c);
         break;
       }
       case 'fly': {
@@ -250,12 +252,12 @@ export class Resident {
         if (this.state === 'cling') {
           this.nibble.go(0, 9, 0.7, dt);
           want.swivel = time < 0.45 ? 0.30 * r : -0.12 * r; want.lift = 0.06; want.tilt = 0.08 * r;
-          if (c.cut !== null) { c.held = false; this.set('watch'); } else if (this.called) { this.called = false; this.goHome(); } else if (time > 0.50 && this.permitted) this.set('bite');
+          if (c.cut !== null) { c.held = false; this.set('watch'); } else if (this.called) { this.called = false; this.goHome(); } else if (time > 0.32 && this.permitted) this.set('bite');
         } else if (this.state === 'bite') {
           this.nibble.go(1, 13, 0.7, dt);
           want.swivel = -0.62 * r; want.lift = -0.05 + 0.10 * sin(time * 36); want.tilt = 0.16 * r;
           this.wag[0].v += sin(time * 46) * 26 * dt; this.wag[1].v += cos(time * 41) * 26 * dt;
-          if (time > 0.52) { this.permitted = false; c.snap(this.gripIndex + 1); this.height.v = -1.5; this.bitten?.(c); this.set('watch'); }
+          if (time > 0.44) { this.permitted = false; c.snap(this.gripIndex + 1); this.height.v = -1.5; this.bitten?.(c); this.set('watch'); }
         } else {
           this.nibble.go(-0.1, 10, 0.6, dt); want.lift = -0.34; want.tilt = -0.10 * r; want.swivel = -0.22 * r;
           if (time > 0.70) this.goHome();

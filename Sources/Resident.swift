@@ -78,6 +78,8 @@ final class Resident {
         if act == .still || act == .sleep || act == .land {begin()}
     }
     // The app has really quit, so the thread may go.
+    // Whether it is on its way to this one, or about to set out.
+    func minds(_ c:Cord)->Bool{target===c || (next.first===c && (target==nil || act == .watch))}
     func allow(){permitted=true}
     // The app stays open. If it was still waiting for its turn, nobody sets out.
     func callOff(_ c:Cord){next.removeAll{$0===c};if target===c {called=true}}
@@ -150,16 +152,16 @@ final class Resident {
             speed=13
             let p=t.center;face=max(-1.15,min(0.9,atan2(p.x-head.x,260)*1.05))
             wantTurn=face;look(p,false);wantTurn=face
-            if time>0.34 {set(.crouch)}
+            if time>0.22 {set(.crouch)}
         case .crouch:
             guard let t=target else{set(.still);break}
             look(t.center,false);wantTurn=face
             // Down on its haunches, and the little wiggle before a jump.
-            let u=sat(time/0.24)
-            wantHeight = -0.23*u;wantTail = -0.10+0.16*sin(time*30)*sat(time/0.1)*sat((0.44-time)/0.1)
+            let u=sat(time/0.18)
+            wantHeight = -0.23*u;wantTail = -0.10+0.16*sin(time*30)*sat(time/0.1)*sat((0.32-time)/0.1)
             wantLift+=0.12;stiff=20
             if t.cut != nil {target=nil;set(.still);break}
-            if time>0.50 {leap(at:t)}
+            if time>0.36 {leap(at:t)}
         case .fly:
             let t=min(1,time/flight)
             center=a+(b-a)*t;center.y-=apex*4*t*(1-t)
@@ -189,13 +191,13 @@ final class Resident {
                 wantSwivel=time<0.45 ? 0.30*r:-0.12*r;wantLift=0.06;wantTilt=0.08*r
                 if c.cut != nil {c.held=false;set(.watch)}
                 else if called {called=false;gaveUp?(c);home_()}
-                else if time>0.50 && permitted {set(.bite)}
+                else if time>0.32 && permitted {set(.bite)}
             }else if act == .bite {
                 // Lean over, get the silk between the palps, and through.
                 nibble.go(1,13,0.7,dt)
                 wantSwivel = -0.62*r;wantLift = -0.05+0.10*sin(time*36);wantTilt=0.16*r
                 wag.0.v+=sin(time*46)*26*dt;wag.1.v+=cos(time*41)*26*dt
-                if time>0.52 {
+                if time>0.44 {
                     permitted=false
                     c.snap(at:gripIndex+1);height.v = -1.5;bitten?(c);set(.watch)
                 }

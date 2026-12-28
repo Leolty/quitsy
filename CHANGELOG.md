@@ -2,9 +2,15 @@
 
 ## 1.1.1 (2026-12-28)
 
-**Quitting many apps in a row can't get the spider stuck any more.**
+**Quitting an app is clear now, and never takes the next one with it.**
 
-- If you quit several apps quickly and a later one stayed open, for example to ask about saving, the spider could wait at its thread for ever, and the threads after it stayed up. Now it leaves that one alone and goes on to the next.
+- **A second click on Quit can't quit another app.** The app you're quitting stays chosen until it has gone, and the button rests for a moment before it is the next one's turn.
+- **You see that it's happening.** The icon fades at once, the button says “Quitting…”, and it says when the app has quit.
+- **No more queueing for the spider.** What has quit drops right away if the spider is busy elsewhere, and the spider is quicker on its feet. Five apps in a row took more than ten seconds to clear. Now it's about two.
+- **If an app stays open**, usually to ask about saving, Quitsy says so after five seconds, even if you've moved on. **Show** brings the app forward.
+- An app that leaves the Dock but goes on running in the background no longer hangs on the wall.
+- The spider could wait for ever at the thread of an app that stayed open. It doesn't any more.
+- While the pointer is on Quit, a list that sorts itself anew doesn't choose somebody else.
 
 ## 1.1.0 (2026-12-28)
 

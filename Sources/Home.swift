@@ -22,6 +22,14 @@ import AppKit
     private let page=Answer()
     private var falling=[Int:Tile]()        // has quit, the thread isn't bitten through yet
     private(set) var leaving=[Int:Date]()   // asked to quit, still here
+    private(set) var stayed=[Int:Date]()    // asked, and open all the same
+    // The one written about has quit. Its words stay until its thread is down,
+    // and only then is it somebody else's turn.
+    private(set) var parting:(tile:Tile,next:Int?)?
+    // The button does nothing before this. A second click on "nothing
+    // happened" must never quit whoever comes next.
+    private var armed:CFTimeInterval=0
+    static let patience=5.0,pause=0.6
     private var notice:(text:String,until:Date)?
     private var lastMarks=""
     private var resident:(growth:Growth,coat:Int,new:Bool)
@@ -45,7 +53,7 @@ import AppKit
             let w=BeamWord(o,x:x,self,#selector(ask(_:)));w.on=o==order;addSubview(w);words.append(w);x=w.frame.maxX+2
         }
         more=BeamWord(more:760-46,self,#selector(menuAction));addSubview(more)
-        quitButton=QuitButton(self,#selector(askQuit));addSubview(quitButton)
+        quitButton=QuitButton(self,#selector(press));addSubview(quitButton)
         addSubview(label)
         arrange(opening:true)
     }
@@ -95,7 +103,9 @@ import AppKit
         let out=sample ? [:]:Prefs.leftOut
         let apps=snapshot.apps.filter{$0.canQuit && out[$0.key]==nil}
         rows=Array(order.sorted(apps).prefix(Stage.most-8))
-        if !touched || selected==nil || !rows.contains(where:{$0.id==selected}) {selected=rows.first{leaving[$0.id]==nil}?.id ?? rows.first?.id}
+        // Nor does the list choose somebody else while the pointer is on Quit.
+        let hold=quitButton?.over==true && rows.contains{$0.id==selected}
+        if parting==nil,!hold,!touched || selected==nil || !rows.contains(where:{$0.id==selected}) {selected=rows.first{leaving[$0.id]==nil}?.id ?? rows.first?.id}
         // Nobody moves up until the spider is through the thread.
         let hung=falling.isEmpty ? rows:order.sorted(rows+falling.values)
         let span=order.span(hung),shares=hung.map{Rack.share(order.score($0),span)}
@@ -109,13 +119,20 @@ import AppKit
         words.forEach{$0.on=$0.order==order}
         settle()
     }
-    var subject:Tile? {rows.first{$0.id==selected}}
+    var subject:Tile? {parting?.tile ?? rows.first{$0.id==selected}}
+    var face:QuitButton.Face {quitButton.face}
+    var canPress:Bool {!quitButton.isHidden && !quitButton.resting}
     private func settle(){
         let a=subject
+        stage?.fading=Set(leaving.keys).union(falling.keys)
         quitButton.isHidden=a==nil
         if let a {
-            quitButton.setAccessibilityLabel(Words.quitLabel(a))
-            quitButton.isEnabled=leaving[a.id]==nil
+            let waiting=leaving[a.id] != nil || parting != nil
+            quitButton.face=waiting ? .quitting:stayed[a.id] != nil ? .show:.quit
+            quitButton.resting=waiting || CACurrentMediaTime()<armed
+            quitButton.isHidden=parting != nil
+            quitButton.setAccessibilityLabel(waiting ? Words.quitting:stayed[a.id] != nil ? Words.bring(a.name):Words.quitLabel(a))
+            quitButton.setAccessibilityEnabled(!quitButton.resting)
             let w=extent(Words.big(a,order),Self.bigFont).width
             let to=Point(x:max(196,26+ceil(w)+28),y:481)
             if window != nil,!snapshot.reduce,quitButton.frame.origin != to {
@@ -133,7 +150,9 @@ import AppKit
         guard let a=subject else{reading=("","",snapshot.apps.contains(where:\.canQuit) ? Words.allLeftOut:Words.noApps);return}
         var line:String
         if let n=notice,n.until>Date() {line=n.text}
-        else if let t=leaving[a.id],Date().timeIntervalSince(t)>1.2 {line=Words.requested}
+        else if parting != nil {line=Words.hasQuit(a.name)}
+        else if leaving[a.id] != nil {line=Words.requested}
+        else if stayed[a.id] != nil {line=Words.refused(with:stayed.count-1)}
         else{
             line=Words.fact(a,order)
             if a.id==rows.first?.id,order.score(a)>0 {
@@ -169,10 +188,14 @@ import AppKit
     }
     private func turn(){if !snapshot.reduce && window != nil {turned=CACurrentMediaTime()}}
     private static func icon(_ i:NSImage,in b:Box){Drawing.picture(i,in:b.insetBy(dx:-b.width*0.1,dy:-b.height*0.1))}
-    func say(_ text:String){
-        notice=(text,Date().addingTimeInterval(3.2));page.needsDisplay=true
+    func say(_ text:String,for s:Double=3.2){
+        notice=(text,Date().addingTimeInterval(s));page.needsDisplay=true
+        tell(text)
+        DispatchQueue.main.asyncAfter(deadline:.now()+s+0.1){[weak self] in self?.page.needsDisplay=true}
+    }
+    private func tell(_ text:String){
+        page.needsDisplay=true
         NSAccessibility.post(element:NSApp as Any,notification:.announcementRequested,userInfo:[.announcement:text,.priority:NSAccessibilityPriorityLevel.medium.rawValue])
-        DispatchQueue.main.asyncAfter(deadline:.now()+3.3){[weak self] in self?.page.needsDisplay=true}
     }
 
     // MARK: Changes
@@ -181,21 +204,56 @@ import AppKit
         snapshot=data
         let here=Set(data.apps.map(\.id))
         for a in before where !here.contains(a.id) {
-            let mine=leaving.removeValue(forKey:a.id) != nil
-            if mine,stage?.expected.contains(a.id)==true {falling[a.id]=a}
-            else if mine {say(Words.hasQuit(a.name))}
+            let mine=leaving.removeValue(forKey:a.id) != nil || stayed.removeValue(forKey:a.id) != nil
+            if mine,parting==nil,selected==a.id {
+                let i=before.firstIndex{$0.id==a.id} ?? 0,free:(Tile)->Bool={here.contains($0.id) && self.leaving[$0.id]==nil}
+                parting=(a,i==0 ? nil:before[(i+1)...].first(where:free)?.id ?? before[..<i].last(where:free)?.id)
+                tell(Words.hasQuit(a.name));turned = -1
+                // The spider lets go of the words, but never keeps them for long.
+                after(4){$0.part(a.id)}
+            }else if mine,leaving[selected ?? -1]==nil,parting==nil {say(Words.hasQuit(a.name))}
+            if mine,let c=stage?.cord(a.id),stage?.expected.contains(a.id)==true,stage?.resident.minds(c)==true {falling[a.id]=a}
+            else if parting?.tile.id==a.id {after(1.1){$0.part(a.id)}}
             stage?.release(a.id)
         }
-        for (id,when) in leaving where Date().timeIntervalSince(when)>7 {
-            leaving[id]=nil;stage?.spare(id)
-            if selected==id {say(Words.refused)}
-        }
+        // Seen in front: whatever it was asking has been answered or not.
+        for a in data.apps where a.front && before.contains(where:{$0.id==a.id && !$0.front}) {stayed[a.id]=nil}
+        weigh()
         arrange()
     }
+    // Whoever hasn't gone by now stays for the time being.
+    private func weigh(){
+        for (id,when) in leaving where Date().timeIntervalSince(when)>=Self.patience {remain(id)}
+        for (id,when) in stayed where Date().timeIntervalSince(when)>90 {stayed[id]=nil}
+    }
+    private func remain(_ id:Int){
+        leaving[id]=nil;stayed[id]=Date();stage?.spare(id)
+        if selected==id {notice=nil;tell(Words.refused())}
+        else {mention()}
+    }
+    // Somebody else is chosen, and one that was asked before is still open.
+    private func mention(){
+        guard parting==nil,let s=selected,stayed[s]==nil,leaving[s]==nil,let last=stayed.max(by:{$0.value<$1.value}),Date().timeIntervalSince(last.value)<12,let a=rows.first(where:{$0.id==last.key}) else{return}
+        say(Words.refused(a.name),for:6)
+    }
     private func bitten(_ id:Int){
-        guard let a=falling.removeValue(forKey:id) else{return}
-        say(Words.hasQuit(a.name))
+        guard falling.removeValue(forKey:id) != nil else{return}
         DispatchQueue.main.async{[weak self] in self?.arrange()}
+        after(0.7){$0.part(id)}
+    }
+    // Now somebody else's turn.
+    private func part(_ id:Int){
+        guard let p=parting,p.tile.id==id else{return}
+        parting=nil;notice=nil
+        if let n=p.next,rows.contains(where:{$0.id==n}) {selected=n;touched=true}else{selected=nil;touched=false}
+        rest();arrange();turn();mention()
+    }
+    private func rest(){
+        armed=CACurrentMediaTime()+Self.pause
+        after(Self.pause+0.02){$0.settle()}
+    }
+    private func after(_ s:Double,_ what:@escaping (Home)->Void){
+        DispatchQueue.main.asyncAfter(deadline:.now()+s){[weak self] in if let self {what(self)}}
     }
     func setResident(_ r:(growth:Growth,coat:Int,new:Bool)){
         resident=r;stage?.change(r.growth,coat:r.coat)
@@ -203,32 +261,44 @@ import AppKit
     func setHour(_ h:Hour){hour=h;stage?.setHour(h);page.needsDisplay=true}
     func sort(_ next:Order){
         guard next != order else{return}
-        order=next;touched=false;selected=nil;notice=nil;turn()
+        order=next;touched=false;selected=nil;notice=nil;parting=nil;turn()
         arrange()
     }
     func select(_ id:Int){
         guard rows.contains(where:{$0.id==id}) else{return}
         if id != selected {turn()}
-        selected=id;touched=true;notice=nil;stage?.pick(id);settle()
+        parting=nil;selected=id;touched=true;notice=nil;stage?.pick(id);settle()
         if let a=subject {NSAccessibility.post(element:NSApp as Any,notification:.announcementRequested,userInfo:[.announcement:Words.detail(a),.priority:NSAccessibilityPriorityLevel.medium.rawValue])}
     }
-    @objc func askQuit(){
-        guard let a=subject,leaving[a.id]==nil else{return}
-        leaving[a.id]=Date()
-        stage?.send(a.id)
-        guard quit?(a)==true else{
-            leaving[a.id]=nil;stage?.spare(a.id);say(Words.refused);settle();return
-        }
-        // On to the next one, so a tidy-up is one click after another.
-        if let i=rows.firstIndex(where:{$0.id==a.id}),let next=(rows[(i+1)...].first{leaving[$0.id]==nil}) ?? rows[..<i].last(where:{leaving[$0.id]==nil}) {
-            selected=next.id;touched=touched && i>0;stage?.chosen=next.id;turn()
-        }
-        settle()
-        for wait in [1.3,7.2] {DispatchQueue.main.asyncAfter(deadline:.now()+wait){[weak self] in
-            guard let self,self.leaving[a.id] != nil else{return}
-            self.refresh(self.snapshot)
-        }}
+    // The button. While an app is quitting, and just after, clicks land here
+    // and do nothing.
+    @objc func press(){
+        guard let a=subject else{return}
+        if leaving[a.id] != nil || parting != nil {return}
+        guard CACurrentMediaTime()>=armed else{rest();return}
+        if stayed[a.id] != nil {stayed[a.id]=nil;bring?(a);settle();return}
+        askQuit()
     }
+    @objc func askQuit(){
+        guard parting==nil,let a=subject,leaving[a.id]==nil else{return}
+        // It stays chosen until it has gone, so nothing changes under the pointer.
+        selected=a.id;touched=true;notice=nil;stayed[a.id]=nil
+        leaving[a.id]=Date()
+        stage?.chosen=a.id;stage?.send(a.id)
+        guard quit?(a)==true else{remain(a.id);settle();return}
+        tell(Words.requested);settle()
+        if watching==nil {
+            // macOS says when an app has gone, but not when it only leaves the Dock.
+            watching=Timer.scheduledTimer(withTimeInterval:0.5,repeats:true){[weak self] t in MainActor.assumeIsolated{
+                guard let self,!self.leaving.isEmpty else{t.invalidate();self?.watching=nil;return}
+                self.look?()
+            }}
+        }
+    }
+    private var watching:Timer?
+    var look:(()->Void)?
+    // For tests: the pointer rests on the button.
+    func hover(_ on:Bool){quitButton.over=on}
     @objc private func ask(_ b:BeamWord){if let o=b.order {asked?(o)}}
     @objc private func menuAction(){openMenu?(more)}
 
@@ -236,7 +306,7 @@ import AppKit
     private func follow(){
         if turned>=0 {page.needsDisplay=true;if CACurrentMediaTime()-turned>0.4 {turned = -1}}
         guard let stage,let id=stage.hot,let c=stage.cord(id),let a=rows.first(where:{$0.id==id}) else{label.show(false);return}
-        label.say(a.name,Words.tag(a,order))
+        label.say(a.name,leaving[id] != nil ? Words.quitting:stayed[id] != nil ? Words.stayed:Words.tag(a,order))
         label.point(at:Point(x:CGFloat(c.center.x),y:CGFloat(c.center.y+c.wideNow/2)+9),within:bounds)
         label.show(true)
     }
@@ -269,7 +339,7 @@ import AppKit
     @objc private func bringIt(){if let a=subject {bring?(a)}}
     override var acceptsFirstResponder:Bool {true}
     override func keyDown(with event:NSEvent){
-        guard let i=rows.firstIndex(where:{$0.id==selected}) else{super.keyDown(with:event);return}
+        guard let i=rows.firstIndex(where:{$0.id==(parting == nil ? selected:parting?.next ?? rows.first?.id)}) else{super.keyDown(with:event);return}
         switch event.keyCode {
         case 123,126:select(rows[max(0,i-1)].id)
         case 124,125:select(rows[min(rows.count-1,i+1)].id)

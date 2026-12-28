@@ -71,8 +71,14 @@ enum Words {
         order == .open ? since(a):a.age.map{"Open for "+interval($0)+"."} ?? "Open."
     }
     static func hasQuit(_ name:String)->String {name+" has quit."}
-    static let requested="Waiting for it to quit…"
-    static let refused="Still open. It may be asking about unsaved work."
+    static let quitting="Quitting…"
+    static let requested="Asked it to quit. Waiting for it to finish…"
+    static func refused(with others:Int=0)->String {
+        others==0 ? "Still open. It may be asking about unsaved work.":"Still open, like \(others) other\(others==1 ? "":"s"). They may be asking about unsaved work."
+    }
+    static func refused(_ name:String)->String {name+" is still open. It may be asking about unsaved work."}
+    static let stayed="Still open"
+    static let show="Show"
     static func quitLabel(_ a:Tile)->String {"Quit "+a.name}
     static func detail(_ a:Tile)->String {
         var parts=[a.name,a.age.map{"open for "+interval($0)} ?? "open",since(a)]

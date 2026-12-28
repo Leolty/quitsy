@@ -48,7 +48,7 @@ The Dock doesn’t help. It gives the same little dot to the app you opened ten 
   </tr>
 </table>
 
-**Quit** is an ordinary quit. The app can still ask you to save, and if it stays open, its thread stays up. The arrow keys choose, <kbd>1</kbd> to <kbd>4</kbd> change the question, and a double-click takes you to the app.
+**Quit** is an ordinary quit. The icon fades while the app is leaving, and clicking again reaches nobody else. If the app stays open, perhaps to ask you to save, its thread stays up and **Show** brings it forward. The arrow keys choose, <kbd>1</kbd> to <kbd>4</kbd> change the question, and a double-click takes you to the app.
 
 ## Who lives here
 

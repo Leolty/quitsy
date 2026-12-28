@@ -206,7 +206,7 @@ void main(){
   }
   if(hour==1)rgb*=vec3(1.02,.95,.87);
   if(hour==2)rgb*=mix(vec3(.76,.79,.93),vec3(1.,.90,.80),ss(.25,.85,pt.x/r.view.x));
-  rgb*=1.+.10*vm.y;o=vec4(rgb,1)*c.a*vt.w;
+  rgb=mix(rgb,vec3(dot(rgb,vec3(.3,.59,.11))),.75*max(0.,-vm.y))*(1.+.10*max(0.,vm.y)-.48*max(0.,-vm.y));o=vec4(rgb,1)*c.a*vt.w;
 }`],
 
   shade: [head + `

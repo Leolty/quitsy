@@ -60,7 +60,7 @@ async function start() {
   const wanted = () => word === 'Bitsy' ? [['B', 1], ['i', 2], ['t', 3], ['s', 4], ['y', 5]] : [...'Quitsy'].map((l, i) => [l, i]);
   const extra = s => word === 'Bitsy' ? 'Qu'.includes(s.l) : s.l === 'B';
   const put = (l, spot) => { if (wanted().some(w => w[0] === l) && !shown.some(s => s.spot === spot || extra(s))) { shown.push({ l, spot, id: ids++ }); spell(); if (l === 'B') say(`Quitsy is the app, Bitsy is the spider.\n${touch ? 'Tap' : 'Click'} the B to change it back.`); } };
-  function bite(...which) { for (const s of which) { s.going = true; letters.pick(s.id); setTimeout(() => { letters.send(s.id); letters.release(s.id); }, 260); } }
+  function bite(...which) { for (const s of which) { s.going = true; letters.pick(s.id); setTimeout(() => { letters.send(s.id); letters.release(s.id, true); }, 260); } }
   letters.dropped = async id => {
     const s = shown.find(s => s.id === id); if (!s) return;
     shown = shown.filter(o => o !== s); await wait('QuB'.includes(s.l) ? 800 : 1200);
@@ -92,7 +92,7 @@ async function start() {
   const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, interval = s => { for (const [n, w] of [[86400, 'day'], [3600, 'hour'], [60, 'minute']]) if (s >= n) return many(Math.floor(s / n), w); return many(Math.max(1, Math.floor(s)), 'second'); };
   const big = (a, o) => o === 0 ? interval(a.open) : o === 1 ? (a.idle < 60 ? 'In use' : interval(a.idle)) : o === 2 ? (a.ram < 1000 ? `${a.ram} MB` : `${(a.ram / 1000).toFixed(1)} GB`) : a.cpu < 0.05 ? '0%' : a.cpu < 10 ? `${a.cpu.toFixed(1)}%` : `${a.cpu}%`;
   const answer = $('answer'), quit = $('quit'), tag = $('tag'), list = $('names'), uptime = $('uptime'), frame = $('window');
-  let order = 0, here = [...mine], leaving = new Set(), selected = 0, notice = null, chosen = false, used = false;
+  let order = 0, here = [...mine], leaving = new Set(), selected = 0, notice = null, chosen = false, used = false, gone = null, armed = 0;
   const sorted = () => [...here].sort((a, b) => orders[order][1](b) - orders[order][1](a) || b.idle - a.idle);
   function hangApps(opening) {
     const rows = sorted(), score = orders[order][1], most = Math.max(span[order], score(rows[0] ?? page)), shares = rows.map(a => score(a) / most), places = rack(shares, 22, demo.world.across - 44);
@@ -101,42 +101,54 @@ async function start() {
     for (let v = step; v <= top && marks.length < 3; v += step) marks.push({ share: v / top, beside: places, label: order < 2 ? (v % 30 ? many(v / 7, 'week') : many(v / 30, 'month')) : order === 2 ? (v < 1 ? `${v * 1000} MB` : `${v} GB`) : `${v}%` });
     const key = JSON.stringify([order, rows.length, marks.map(m => m.share)]); if (key !== hangApps.key) { hangApps.key = key; demo.mark(marks); }
     list.replaceChildren(...rows.map(a => { const b = make('button', { type: 'button', textContent: `${a.name}, open for ${interval(a.open)}, last used ${interval(a.idle)} ago`, onclick: () => select(a.id) }); b.onfocus = () => demo.wake(); return make('li', {}, b); }));
-    if (!here.some(a => a.id === selected) || !chosen) selected = rows.find(a => !leaving.has(a.id))?.id ?? rows[0]?.id;
+    if (!gone && (!here.some(a => a.id === selected) || !chosen)) selected = rows.find(a => !leaving.has(a.id))?.id ?? rows[0]?.id;
     demo.chosen = selected; write();
   }
   function write(turned) {
-    const a = here.find(a => a.id === selected), [name, large, fact] = [answer.querySelector('b'), answer.querySelector('.big'), answer.querySelector('.fact')];
-    quit.hidden = !a; if (!a) { name.textContent = large.textContent = ''; answer.querySelector('canvas').getContext('2d').clearRect(0, 0, 66, 66); fact.textContent = notice ?? 'Nothing is open.'; return; }
+    const a = gone ?? here.find(a => a.id === selected), waiting = !!a && (leaving.has(a.id) || !!gone), [name, large, fact] = [answer.querySelector('b'), answer.querySelector('.big'), answer.querySelector('.fact')];
+    demo.fading = leaving; quit.hidden = !a || !!gone; if (!a) { name.textContent = large.textContent = ''; answer.querySelector('canvas').getContext('2d').clearRect(0, 0, 66, 66); fact.textContent = notice ?? 'Nothing is open.'; return; }
     const first = sorted()[0] === a, lead = ['Open the longest.', 'Unused the longest.', 'Using the most memory.', 'Using the most CPU.'][order];
-    const text = notice ?? (first ? lead + ' ' : '') + (a === page ? 'You opened it.' : order === 0 ? (a.idle < 60 ? 'In use now.' : `Last used ${interval(a.idle)} ago.`) : `Open for ${interval(a.open)}.`);
+    const text = gone ? a.name + ' has quit.' : notice ?? (waiting ? 'Asked it to quit. Waiting for it to finish…' : (first ? lead + ' ' : '') + (a === page ? 'You opened it.' : order === 0 ? (a.idle < 60 ? 'In use now.' : `Last used ${interval(a.idle)} ago.`) : `Open for ${interval(a.open)}.`));
     if (name.textContent !== a.name) { const g = answer.querySelector('canvas').getContext('2d'); g.clearRect(0, 0, 66, 66); g.drawImage(a.tile ??= a.art(128), 0, 0, 66, 66); }
     if (name.textContent !== a.name) name.textContent = a.name;
     const value = big(a, order); if (large.textContent !== value) large.textContent = value; if (fact.textContent !== text) fact.textContent = text;
-    quit.disabled = leaving.has(a.id); quit.setAttribute('aria-label', 'Quit ' + a.name);
+    const rest = waiting || performance.now() < armed; quit.textContent = waiting ? 'Quitting…' : 'Quit'; quit.classList.toggle('rest', rest); quit.setAttribute('aria-disabled', rest); quit.setAttribute('aria-label', waiting ? 'Quitting ' + a.name : 'Quit ' + a.name);
     quit.style.left = `calc(${Math.max(196, 25 + large.offsetWidth / demo.k + 28)} * var(--u))`;
     if (turned && !calm) { answer.classList.remove('turn'); void answer.offsetWidth; answer.classList.add('turn'); }
   }
   function tell(text) { notice = text; write(); clearTimeout(tell.later); tell.later = setTimeout(() => { notice = null; write(); }, 3400); }
   function use() { if (!used) { used = true; frame.classList.add('used'); foot(); } }
-  function select(id) { use(); const other = id !== selected; selected = id; chosen = true; notice = null; demo.pick(id); write(other); }
-  function foot() { uptime.replaceChildren(...(here.length < mine.length ? [make('button', { type: 'button', textContent: 'Open them all again', onclick: () => { here = [...mine]; for (const id of leaving) demo.spare(id); leaving.clear(); chosen = false; notice = null; hangApps(); foot(); } })] : [used ? 'Demo · Mac on for 104 days' : `${touch ? 'Tap' : 'Click'} an icon, then Quit`])); }
+  function select(id) { use(); gone = null; const other = id !== selected; selected = id; chosen = true; notice = null; demo.pick(id); write(other); }
+  function foot() { uptime.replaceChildren(...(here.length < mine.length ? [make('button', { type: 'button', textContent: 'Open them all again', onclick: () => { gone = null; here = [...mine]; for (const id of leaving) demo.spare(id); leaving.clear(); chosen = false; notice = null; hangApps(); foot(); } })] : [used ? 'Demo · Mac on for 104 days' : `${touch ? 'Tap' : 'Click'} an icon, then Quit`])); }
+  const pause = () => { armed = performance.now() + 600; setTimeout(write, 620); };
+  // It stays chosen until it has gone. Until then, and just after, clicks on the button do nothing: they were meant for this one.
   quit.onclick = async () => {
-    const a = here.find(a => a.id === selected); if (!a || leaving.has(a.id)) return;
-    use(); leaving.add(a.id); if (a !== page || !calm) demo.send(a.id);
+    const a = here.find(a => a.id === selected); if (!a || gone || leaving.has(a.id)) return;
+    if (performance.now() < armed) { pause(); return; }
+    use(); chosen = true; notice = null; leaving.add(a.id); if (a !== page || !calm) demo.send(a.id); write();
     if (a === page) {
-      write(); const { spider } = demo;
+      const { spider } = demo;
       // It may have others to see to first.
       while (!calm && leaving.has(a.id) && !(spider.target?.id === a.id && spider.state === 'cling' && spider.time > 0.9)) await wait(100);
       if (!leaving.has(a.id)) return;
-      demo.spare(a.id); leaving.delete(a.id); selected = a.id; tell('Still open. Only you can close this tab.'); return;
+      demo.spare(a.id); leaving.delete(a.id); tell(selected === a.id ? 'Still open. Only you can close this tab.' : 'This page is still open. Only you can close this tab.'); return;
     }
-    const rows = sorted(), i = rows.indexOf(a), next = rows.slice(i + 1).find(r => !leaving.has(r.id)) ?? rows.slice(0, i).reverse().find(r => !leaving.has(r.id));
-    demo.release(a.id); if (next) { selected = next.id; chosen = chosen && i > 0; demo.chosen = next.id; write(true); }
+    await wait(calm ? 0 : 300); if (leaving.has(a.id)) { if (selected === a.id) part(a); demo.release(a.id); }
   };
-  demo.dropped = id => { const a = here.find(a => a.id === id); if (!a) return;
+  /** Its words stay until its thread is down. Then it is somebody else's turn. */
+  async function part(a) {
+    const rows = sorted(), i = rows.indexOf(a), free = r => r !== a && !leaving.has(r.id), next = i ? rows.slice(i + 1).find(free) ?? rows.slice(0, i).reverse().find(free) : null;
+    gone = a; write(); const since = performance.now();
+    while (gone === a && here.includes(a) && performance.now() - since < 4000) await wait(50);
+    await wait(700); if (gone !== a) return;
+    gone = null; notice = null; chosen = !!next && here.includes(next); if (chosen) selected = next.id; pause(); hangApps(); write(true);
+  }
+  demo.dropped = id => {
+    const a = here.find(a => a.id === id); if (!a) return;
     if (!leaving.has(id)) { setTimeout(hangApps); return; } // opened again while it was being bitten
-    here = here.filter(o => o !== a); leaving.delete(id); setTimeout(() => { hangApps(); tell(a.name + ' has quit.'); foot(); }); };
-  const setOrder = choice($('orders'), orders.map(o => o[0]), 0, i => { order = i; chosen = false; notice = null; hangApps(); write(true); });
+    here = here.filter(o => o !== a); leaving.delete(id); setTimeout(() => { hangApps(); if (gone !== a && !gone && !leaving.has(selected)) tell(a.name + ' has quit.'); foot(); });
+  };
+  const setOrder = choice($('orders'), orders.map(o => o[0]), 0, i => { order = i; chosen = false; notice = null; gone = null; hangApps(); write(true); });
   demo.follow = () => {
     const c = demo.hot === null ? null : demo.cord(demo.hot), a = c && here.find(a => a.id === c.id); tag.classList.toggle('on', !!a); if (!a) return;
     const [m, y] = c.center, value = order === 1 && a.idle >= 60 ? interval(a.idle) + ' ago' : big(a, order), [b, s] = tag.children; if (b.textContent !== a.name) b.textContent = a.name; if (s.textContent !== value) s.textContent = value;

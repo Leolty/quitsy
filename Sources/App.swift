@@ -170,7 +170,8 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
             return Snapshot(days:sampleDays,apps:sampleData,reduce:!testRun && !measuring && NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         }
         let snapshot=realData(activity:activity)
-        let rows=snapshot.apps.map{ item ->Tile in
+        // One that has left the Dock but still runs has quit as far as anybody can see.
+        let rows=snapshot.apps.filter(\.docked).map{ item ->Tile in
             var a=item
             a.use=use[a.id]
             a.guess=recalled[a.process].map{max(0,Date().timeIntervalSince($0))}
@@ -210,8 +211,8 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
               !app.isTerminated,app != NSRunningApplication.current else{return false}
         #if QUITSY_TEST
         // The study build cannot send a quit request to a real application.
-        guard CommandLine.arguments.contains("--fixtures"),let bid=app.bundleIdentifier,["com.leolty.AtticFixtureAlpha","com.leolty.AtticFixtureBeta"].contains(bid),
-              let path=app.bundleURL?.standardizedFileURL.path,path==FileManager.default.currentDirectoryPath+"/work/native/fixtures/"+(bid.hasSuffix("Alpha") ? "Alpha":"Beta")+".app" else{return false}
+        guard CommandLine.arguments.contains("--fixtures"),let bid=app.bundleIdentifier,let name=["Alpha","Beta","Gamma","Delta"].first(where:{bid=="com.leolty.AtticFixture"+$0}),
+              let path=app.bundleURL?.standardizedFileURL.path,path==FileManager.default.currentDirectoryPath+"/work/native/fixtures/"+name+".app" else{return false}
         #endif
         return app.terminate()
     }
@@ -276,6 +277,7 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
         }
         let page=Home(snapshot:data(activity:true),hour:hour,sample:demo,order:testRun || measuring || demo ? .open:Prefs.opens ?? Prefs.lastAsked,standing:own,resident:tenant()){[weak self] in self?.icon($0)}
         page.quit={ [weak self] in self?.requestQuit($0) ?? false }
+        page.look={ [weak self] in self?.update() }
         page.bring={ [weak self] in self?.bring($0) }
         page.asked={ [weak self] in self?.sortBy($0) }
         page.openMenu={ [weak self] in self?.presentMenu($0) }
@@ -327,7 +329,9 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
     func bring(_ a:Tile){
         guard !demo,!testRun,!measuring,let app=inventory.app(for:a.id) else{return}
         if !standing {hide()}
-        app.activate(options:[])
+        app.unhide()
+        NSApp.yieldActivation(to:app)
+        if !app.activate(from:.current,options:[.activateAllWindows]) {app.activate(options:[.activateAllWindows])}
     }
     func hide(){
         if let outside {NSEvent.removeMonitor(outside);self.outside=nil}

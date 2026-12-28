@@ -73,6 +73,8 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
     var chosen:Int?
     private(set) var hot:Int?
     var warmth=[Int:Float]()
+    // Asked to quit: these fade until they are gone.
+    var fading=Set<Int>() {didSet{if fading != oldValue {wake()}}}
     private var seen:P?,seenAt:CFTimeInterval=0
     // Called on every frame, so a label can stay with its icon.
     var moved:(()->Void)?
@@ -133,12 +135,13 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
         if reduce {return}
         expected.insert(id);resident.fetch(c);wake()
     }
-    // Its app has quit. The spider bites now, or the thread goes on its own.
+    // Its app has quit. If the spider is on its way it bites now. If it is busy
+    // elsewhere the thread goes on its own: what has quit doesn't hang about.
     func release(_ id:Int){
         guard let c=cord(id) else{return}
-        if expected.contains(id) {
+        if expected.contains(id),resident.minds(c) {
             if resident.target===c {resident.allow()}else{ready.insert(id)}
-        }else{c.snap(at:3);trembled(c)}
+        }else{resident.callOff(c);c.snap(at:3);trembled(c)}
         wake()
     }
     private var ready=Set<Int>()
@@ -329,7 +332,7 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
         markMix=min(1,markMix+dt/0.35);if markMix==1 {before=nil}
         heating=false
         for c in cords {
-            let want:Float=hot==c.id ? 1:chosen==c.id ? 0.55:0
+            let want:Float=fading.contains(c.id) || c.cut != nil && (warmth[c.id] ?? 0)<0 ? -1:hot==c.id ? 1:chosen==c.id ? 0.55:0
             let w=warmth[c.id] ?? 0
             if abs(want-w)>0.004 {warmth[c.id]=w+(want-w)*min(1,dt*12);heating=true}
         }

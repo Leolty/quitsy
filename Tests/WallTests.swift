@@ -128,7 +128,7 @@ import simd
         precondition(Words.uptime(0.2,now:noon)=="Mac restarted today" && Words.uptime(0.7,now:noon)=="Mac restarted yesterday")
         precondition(Words.uptime(104.2,now:noon)=="Mac on for 104 days" && Words.uptime(nil).isEmpty)
         // Everything a person can read, checked for the promises we don't make.
-        var all=[Words.hasQuit("Maps"),Words.requested,Words.refused,Words.noApps,Words.detail(front),Words.detail(unknown)]
+        var all=[Words.hasQuit("Maps"),Words.requested,Words.refused(),Words.refused(with:3),Words.refused("Preview"),Words.noApps,Words.detail(front),Words.detail(unknown)]
         for o in Order.allCases {all += [Words.first(o,with:[]),Words.fact(front,o),Words.fact(unknown,o)]}
         let said=all.joined(separator:" ").lowercased()
         for banned in ["faster","speed","clean","boost","should","warning","recommend","goodbye","sorry"] {precondition(!said.contains(banned),banned)}

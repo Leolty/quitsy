@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 source scripts/environment.sh
 mkdir -p work/native/home work/native/fixtures
 swiftc Tests/QuitFixture.swift -o work/native/fixtures/QuitFixture
-for name in Alpha Beta;do
+for name in Alpha Beta Gamma Delta;do
   dst="work/native/fixtures/$name.app/Contents"
   mkdir -p "$dst/MacOS"
   cp work/native/fixtures/QuitFixture "$dst/MacOS/$name"

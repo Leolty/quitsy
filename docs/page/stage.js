@@ -96,7 +96,7 @@ export const rack = (shares, left, width, longest = 210) => {
 export class Stage {
   /** `world`: across, down, and where the beam ends and the board begins, in points. */
   constructor(painter, canvas, world, { wall, hour = 0, home, big = 1, growth, coat, side = 128, most = 24 }) {
-    Object.assign(this, { painter, canvas, world, wall, hour, cords: [], slots: new Map(), free: Array.from({ length: most }, (_, i) => most - 1 - i), expected: new Set(), ready: new Set(), chosen: null, hot: null, seen: null, shot: [0, 0, 1, 1], calm: false, coat, still: 0, trail: [], markMix: 1, side, fresh: true });
+    Object.assign(this, { painter, canvas, world, wall, hour, cords: [], slots: new Map(), free: Array.from({ length: most }, (_, i) => most - 1 - i), expected: new Set(), ready: new Set(), fading: new Set(), chosen: null, hot: null, seen: null, shot: [0, 0, 1, 1], calm: false, coat, still: 0, trail: [], markMix: 1, side, fresh: true });
     this.sheet = canvas.getContext('2d', { alpha: false });
     this.spider = new Resident(world, home, growth, big); this.spider.night = hour === 2; this.worn = { growth, coat };
     this.spider.bitten = c => this.trembled(c);
@@ -130,8 +130,13 @@ export class Stage {
     this.wake();
   }
   cord(id) { return this.cords.find(c => c.id === id && c.cut === null); }
-  send(id) { const c = this.cord(id); if (!c) return; if (this.calm) { c.snap(3); this.trembled(c); return; } this.expected.add(id); this.spider.fetch(c); this.wake(); }
-  release(id) { const c = this.cord(id); if (!c) return; if (this.spider.target === c) this.spider.allow(); else this.ready.add(id); this.wake(); }
+  send(id) { const c = this.cord(id); if (!c) return; if (this.calm) return; this.expected.add(id); this.spider.fetch(c); this.wake(); }
+  /** It has quit. The spider bites if it is on its way. If it is busy elsewhere the thread goes on its own, unless it is `patient`. */
+  release(id, patient) {
+    const c = this.cord(id); if (!c) return;
+    if (this.spider.target === c) this.spider.allow(); else if (!this.calm && (patient || this.spider.minds(c))) this.ready.add(id); else { this.spider.callOff(c); c.snap(3); this.trembled(c); }
+    this.wake();
+  }
   spare(id) { this.expected.delete(id); this.ready.delete(id); const c = this.cord(id); if (c) this.spider.callOff(c); this.wake(); }
   trembled(c) {
     this.expected.delete(c.id); this.ready.delete(c.id); this.dropped?.(c.id);
@@ -188,7 +193,7 @@ export class Stage {
     this.cords = this.cords.filter(c => !c.gone); this.markMix = min(1, this.markMix + dt / 0.35);
     let moving = this.markMix < 1;
     for (const c of this.cords) {
-      const want = this.hot === c.id ? 1 : this.chosen === c.id ? 0.55 : 0;
+      const want = this.fading.has(c.id) || (c.cut !== null && c.heat < 0) ? -1 : this.hot === c.id ? 1 : this.chosen === c.id ? 0.55 : 0;
       if (abs(want - c.heat) > 0.004) { c.heat += (want - c.heat) * min(1, dt * 12); moving = true; }
       if (!c.resting && (c.brisk > 0.06 || c.delay > 0)) moving = true;
     }
