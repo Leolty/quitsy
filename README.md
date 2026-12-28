@@ -16,7 +16,7 @@
 <p align="center"><a href="https://leoii22.com/quitsy/"><b>Try it in your browser</b></a> · macOS 14 or later · Apple silicon and Intel · free</p>
 
 <p align="center">
-  <a href="https://github.com/Leolty/quitsy/releases/latest"><img src="https://img.shields.io/github/v/release/Leolty/quitsy?label=release&style=flat-square&labelColor=3b2a1e&color=7f8f80" alt="Latest release"></a>
+  <a href="https://github.com/Leolty/quitsy/releases/latest"><img src="https://img.shields.io/github/v/release/Leolty/quitsy?sort=semver&label=release&style=flat-square&labelColor=3b2a1e&color=7f8f80" alt="Latest release"></a>
   <a href="https://github.com/Leolty/quitsy/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/Leolty/quitsy/test.yml?branch=main&label=tests&style=flat-square&labelColor=3b2a1e" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7f8f80?style=flat-square&labelColor=3b2a1e" alt="MIT License"></a>
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/built_by-Claude_Code_%C2%B7_Opus_5.6-7f8f80?style=flat-square&labelColor=3b2a1e&logo=claude&logoColor=white" alt="Built by Claude Code, Opus 5.6"></a>
