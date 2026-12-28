@@ -28,7 +28,7 @@ It is not for people who enjoy tuning a system. They have better instruments. It
 
 ## Why a spider
 
-Spiders move in where things have been left alone. A spider is what you find when time has passed and nobody looked. Its silk is what gathers on the things you forgot. A cat or a bird would only be decoration.
+Spiders move in where things have been left alone. A spider is what you find when time has passed and nobody looked. It hangs things on silk, and wraps what it is about to take. A cat or a bird would only be decoration.
 
 Most people would also rather not look at a spider, just as they would rather not look at what they've neglected. A jumping spider changes that by looking back. It is known for its large eyes and the way it [stares and tilts its head](https://www.discoverwildlife.com/wildlife/insects-invertebrates/jumping-spiders) at people. That is the whole attitude of the app: **take the thing you avoid looking at, and make you want to look a little longer.**
 
@@ -43,11 +43,11 @@ The lesson: **the picture has to be the answer.** The apps are the data, so they
 1. **One rule.** Longest thread, largest icon, far left. The same for time open, last use, memory and CPU. Learn it once.
 2. **One window.** It never changes size, and there is nowhere else to go in it. It hangs under the menu bar for a glance, or stands on its own if you'd like the company.
 3. **One spider.** It never stands for an app. It is as old as the time since your Mac last restarted: pale and round at first, white around the mouth after four months. After a restart someone younger comes down on a thread.
-4. **Neglect looks like neglect.** An app you haven't used for two weeks starts to gather silk and dust. An old app you use every day stays clean. Age and neglect never look alike.
+4. **Neglect looks like neglect.** An app you haven't used for two weeks starts to gather dust. An old app you use every day stays clean. Age and neglect never look alike, and silk around an icon means one thing only: it is on its way out.
 5. **Silk behaves like silk.** A thread sways when it's touched, settles and stops. Pluck one and the spider feels it, as spiders do. It looks at what you point at. It crouches before it jumps, trails a line, holds on, bites, and watches the icon fall. Movement never gets in the way: what you point at holds still.
 6. **Words come second and are true.** A name, a number and one line. What we worked out rather than saw says "about". Nothing is announced before it has happened.
 7. **It never scolds.** No red, no warnings, no badges, no "recommended". It doesn't claim that quitting makes a Mac faster.
-8. **One click, one app.** It says at once that it heard you, and what has quit doesn’t hang about for the sake of the spider. Whoever comes next is safe from a second click.
+8. **One click, one app.** It says at once that it heard you, silk shows how long it has been waiting, and what has quit doesn’t hang about for the sake of the spider. Whoever comes next is safe from a second click.
 9. **It practises what it says.** An app about things left running must cost almost nothing while it is left running.
 10. **It's yours.** Settings change who lives there and how lively it is. They never change what the picture means.
 

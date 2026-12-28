@@ -93,12 +93,14 @@ extension Shaders {
         int hour=int(r.light.x);
         if(in.more.x>0){rgb=rgb*.42h+.05h;}
         else{
-            // Dust greys the colours first, then settles along the top edge.
+            // Dust greys the colours first, then lies along the top edge and
+            // thins out below, in uneven drifts.
             half g=dot(rgb,half3(.3h,.59h,.11h));
-            rgb=mix(rgb,half3(g)*.88h+half3(.115h,.108h,.095h),half(dust)*.62h);
-            float n=hash(floor(in.uv*in.size*2));
-            float top=ss(.34,.02,in.uv.y+.05*sin(in.uv.x*9+in.more.z))*dust;
-            rgb=mix(rgb,half3(.80h,.765h,.70h),half(top*(.50+.22*n)));
+            rgb=mix(rgb,half3(g)*.80h+half3(.150h,.138h,.118h),half(min(1.,dust*1.5)*.74));
+            float n=hash(floor(in.uv*in.size*2)),x=in.uv.x*6+in.more.z*1.7;
+            float drift=.10*sin(x)+.05*sin(x*2.3+1.);
+            float lie=(.55*ss(.62,.04,in.uv.y+drift)+.45*ss(.24,.03,in.uv.y+drift*.6))*min(1.,.35+dust)*step(.001,dust);
+            rgb=mix(rgb,half3(.74h,.70h,.625h),half(lie*(.74+.20*n)));
             float t=in.turn.y;
             rgb*=half(1-.30*abs(t)+.16*t);
             float band=(in.uv.x*.8+in.uv.y*.6-.72+t*1.7)/.17;

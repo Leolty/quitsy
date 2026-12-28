@@ -18,6 +18,7 @@ export class Cord {
   constructor(world, id, x, length, size, dropping) {
     Object.assign(this, { world, id, place: x, reach: length, wide: size, x: new Spring(x), length: new Spring(dropping ? 6 : length), size: new Spring(size), pop: new Spring(0) });
     Object.assign(this, { angle: 0, spin: 0, twist: 0, whirl: 0, steady: false, pluck: -1, dust: 0, delay: 0, cut: null, since: 0, loose: 0, held: false, calm: 0, lively: 1, brisk: 0, quiet: 0, faced: 0, resting: false, heat: 0 });
+    this.winding = null; this.wound = 0; this.slack = 0; this.waited = 0;
     this.phase = ((id * 61) % 97) / 9.7; this.gap = 8; this.tilt = 0;
     this.base = x; this.rest = [0, 0]; this.fall = [0, 0]; this.drop = [0, 0];
     const l = dropping ? 6 : length;
@@ -35,6 +36,22 @@ export class Cord {
   push(x) { if (this.cut !== null) return; this.stir(); this.old[last][0] -= x / 240; this.whirl += x * 0.011; }
   /** Chosen: a short tug, as if to ask "this one?" */
   tug() { if (this.cut !== null) return; this.stir(); this.pluck = 0; this.pop.v += 2.7; this.length.v += 130; this.whirl += this.phase > 5 ? 5.5 : -5.5; }
+  /** Asked to quit, silk winds around the icon ('on'). The rest goes on quickly once it has gone ('done'), and if it stays the silk comes off ('off'). */
+  wind(how, atOnce) {
+    if (how === this.winding) return;
+    if (how === 'on') { if (this.winding) this.wound = 0; this.waited = this.slack = 0; if (atOnce) this.wound = 1; }
+    else if (how === 'done') { if (!this.winding) return; if (atOnce) this.wound = 1; }
+    else { if (this.winding !== 'on') return; if (atOnce) { this.wound = 0; how = null; } }
+    this.winding = how;
+  }
+  /** Says whether there is something new to draw. */
+  turn(dt) {
+    if (!this.winding || (this.winding !== 'off' && this.wound >= 1)) return false;
+    if (this.winding === 'on') { this.waited += dt; this.wound = max(this.wound, 1 - pow(1 - min(1, this.waited / 5), 1.5)); this.stir(); this.whirl += 4.2 * cos(this.waited * 4.8 + this.phase) * min(1, (5 - this.waited) * 2) * dt; }
+    else if (this.winding === 'done') this.wound = min(1, this.wound + dt / 0.45);
+    else { this.slack += dt / 0.7; if (this.slack >= 1) { this.winding = null; this.wound = this.slack = 0; } }
+    return true;
+  }
   shiver(amount) { for (let i = 2; i < last; i++) this.old[i][0] -= amount * sin(i * 2.4 + this.phase) / 240; this.push(amount * 0.30); }
   /** Bitten through. What is below goes down, what is above has lost its weight and springs back. */
   snap(at) {

@@ -39,16 +39,16 @@ The Dock doesn’t help. It gives the same little dot to the app you opened ten 
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/pictures/quit.webp" width="400" alt=""><br><b>Quit</b><br>it leaps up, holds on and bites through</td>
+    <td align="center" width="50%"><img src="docs/pictures/quit.webp" width="400" alt=""><br><b>Quit</b><br>silk winds around it, and the spider bites through</td>
     <td align="center" width="50%"><img src="docs/pictures/sort.webp" width="400" alt=""><br><b>Ask something else</b><br>time open, last used, memory or CPU</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/pictures/dust.webp" width="400" alt=""><br><b>Forget one for two weeks</b><br>it gathers dust and silk</td>
+    <td align="center"><img src="docs/pictures/dust.webp" width="400" alt=""><br><b>Forget one for two weeks</b><br>it gathers dust</td>
     <td align="center"><img src="docs/pictures/restart.webp" width="400" alt=""><br><b>Restart your Mac</b><br>somebody new comes down on a thread</td>
   </tr>
 </table>
 
-**Quit** is an ordinary quit. The icon fades while the app is leaving, and clicking again reaches nobody else. If the app stays open, perhaps to ask you to save, its thread stays up and **Show** brings it forward. The arrow keys choose, <kbd>1</kbd> to <kbd>4</kbd> change the question, and a double-click takes you to the app.
+**Quit** is an ordinary quit. Silk winds around the icon while the app is leaving, and clicking again reaches nobody else. If the app is still open after five seconds, perhaps to ask you to save, the silk comes off and **Show** brings the app forward. The wrong one? For twelve seconds, the foot of the wall offers to open it again. The arrow keys choose, <kbd>1</kbd> to <kbd>4</kbd> change the question, and a double-click takes you to the app.
 
 ## Who lives here
 
@@ -71,10 +71,10 @@ There are ten coats. Bitsy wears the brown one, and each restart brings a differ
 
 <table>
   <tr>
-    <td width="46%"><img src="docs/pictures/settings.webp" width="380" alt="Settings. A portrait of the spider with arrows to change its coat, then its age, the question the wall opens on, movement, light and when silk gathers."></td>
+    <td width="46%"><img src="docs/pictures/settings.webp" width="380" alt="Settings. A portrait of the spider with arrows to change its coat, then its age, the question the wall opens on, movement, light and when dust gathers."></td>
     <td>
       <b>The spider:</b> its coat, and whether it grows old.<br><br>
-      <b>The wall:</b> which question comes first, how much everything moves, the light, and when silk gathers.<br><br>
+      <b>The wall:</b> which question comes first, how much everything moves, the light, and when dust gathers.<br><br>
       <b>Left out:</b> right-click an app that’s always open on purpose, and it no longer hangs on the wall.<br><br>
       <b>The rest:</b> start at login, and <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>O</kbd> to open it from anywhere.
     </td>

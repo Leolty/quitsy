@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2 (2026-12-28)
+
+**The spider wraps what it is about to take.**
+
+- **Silk winds around an app while it quits**, from the bottom up, each app by itself. It takes as long as Quitsy waits, five seconds, so you see how long it has been. Once the app has gone the rest winds on quickly and the thread is bitten through. If the app stays open, the silk comes off.
+- **Quit the wrong one? Open it again.** For twelve seconds after an app has quit, the foot of the wall offers to open it again. What wasn’t saved can’t be brought back.
+- **Forgotten apps gather dust only.** Silk around an icon now means one thing. The dust is easier to see, lying along the top edge, with the colours faded below.
+- If you chose another app right after one had quit, the first click on Quit could be lost. Not any more.
+
 ## 1.1.1 (2026-12-28)
 
 **Quitting an app is clear now, and never takes the next one with it.**

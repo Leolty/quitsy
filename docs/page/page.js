@@ -118,7 +118,7 @@ async function start() {
   }
   function tell(text) { notice = text; write(); clearTimeout(tell.later); tell.later = setTimeout(() => { notice = null; write(); }, 3400); }
   function use() { if (!used) { used = true; frame.classList.add('used'); foot(); } }
-  function select(id) { use(); gone = null; const other = id !== selected; selected = id; chosen = true; notice = null; demo.pick(id); write(other); }
+  function select(id) { use(); gone = null; armed = 0; const other = id !== selected; selected = id; chosen = true; notice = null; demo.pick(id); write(other); }
   function foot() { uptime.replaceChildren(...(here.length < mine.length ? [make('button', { type: 'button', textContent: 'Open them all again', onclick: () => { gone = null; here = [...mine]; for (const id of leaving) demo.spare(id); leaving.clear(); chosen = false; notice = null; hangApps(); foot(); } })] : [used ? 'Demo · Mac on for 104 days' : `${touch ? 'Tap' : 'Click'} an icon, then Quit`])); }
   const pause = () => { armed = performance.now() + 600; setTimeout(write, 620); };
   // It stays chosen until it has gone. Until then, and just after, clicks on the button do nothing: they were meant for this one.
@@ -151,7 +151,7 @@ async function start() {
   const setOrder = choice($('orders'), orders.map(o => o[0]), 0, i => { order = i; chosen = false; notice = null; gone = null; hangApps(); write(true); });
   demo.follow = () => {
     const c = demo.hot === null ? null : demo.cord(demo.hot), a = c && here.find(a => a.id === c.id); tag.classList.toggle('on', !!a); if (!a) return;
-    const [m, y] = c.center, value = order === 1 && a.idle >= 60 ? interval(a.idle) + ' ago' : big(a, order), [b, s] = tag.children; if (b.textContent !== a.name) b.textContent = a.name; if (s.textContent !== value) s.textContent = value;
+    const [m, y] = c.center, value = leaving.has(a.id) ? 'Quitting…' : order === 1 && a.idle >= 60 ? interval(a.idle) + ' ago' : big(a, order), [b, s] = tag.children; if (b.textContent !== a.name) b.textContent = a.name; if (s.textContent !== value) s.textContent = value;
     const w = tag.offsetWidth / demo.k; tag.style.transform = `translate(${clamp(m - w / 2, 8, demo.world.across - 8 - w) * demo.k}px, ${(y + c.wideNow / 2 + 9) * demo.k}px)`;
   };
   setInterval(() => { page.open = now(); if (demo.seen || selected === page.id) write(); }, 1000);

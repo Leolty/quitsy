@@ -83,6 +83,38 @@ extension NSColor {
     }
 }
 
+// Second thoughts: a line at the foot of the wall, for a while after an app has
+// quit, that opens it again. Far from Quit, so no quick click lands on it.
+@MainActor final class AgainButton:NSButton {
+    private var text=""
+    private var over=false {didSet{needsDisplay=true}}
+    private let type=NSFont.rounded(12.5,.semibold)
+    init(_ target:AnyObject,_ action:Selector){
+        super.init(frame:Box(x:500,y:510,width:220,height:25))
+        title="";isBordered=false;focusRingType = .none;isHidden=true;self.target=target;self.action=action
+    }
+    required init?(coder:NSCoder){fatalError()}
+    func say(_ name:String){
+        text=Words.again(name);setAccessibilityLabel(text)
+        if extent(text,type).width>210 {text=Words.againShort}
+        let w=ceil(extent(text,type).width)+26
+        frame=Box(x:(610-w/2).rounded(),y:510,width:w,height:25);needsDisplay=true
+    }
+    override var isFlipped:Bool {true}
+    override func updateTrackingAreas(){
+        super.updateTrackingAreas();trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect:.zero,options:[.activeAlways,.inVisibleRect,.mouseEnteredAndExited],owner:self,userInfo:nil))
+    }
+    override func mouseEntered(with event:NSEvent){over=true}
+    override func mouseExited(with event:NSEvent){over=false}
+    override func draw(_ rect:Box){
+        let shape=NSBezierPath(roundedRect:bounds.insetBy(dx:1,dy:1),xRadius:11.5,yRadius:11.5)
+        NSColor.linen.withAlphaComponent(isHighlighted ? 0.28:over ? 0.20:0.10).setFill();shape.fill()
+        if window?.firstResponder===self {NSColor.linen.withAlphaComponent(0.8).setStroke();shape.lineWidth=1.2;shape.stroke()}
+        ink(text,bounds,font:type,color:NSColor.linen.withAlphaComponent(over ? 1:0.86),align:.center)
+    }
+}
+
 // A little paper label that hangs under whatever you point at.
 @MainActor final class PaperTag:Flipped {
     private var name="",value=""

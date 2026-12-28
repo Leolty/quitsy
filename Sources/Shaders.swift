@@ -178,7 +178,9 @@ enum Shaders {
     fragment half4 skinlight(Skin in [[stage_in]],constant Bone *bones [[buffer(2)]],constant Frame &f [[buffer(3)]]){
         float3 n=normalize(in.n);
         if(in.kind==7)return half4(half3(glass(f,n,true,0)),1);
-        float3 coat=float3(in.tint)*(.50+.30*dot(n,f.key.xyz)*in.key)*(.45+.55*in.ao)*f.tint.xyz*f.tint.w*.86;
+        // The belly is bare where it nearly touches the wood, and in its own shadow.
+        float belly=1.-.8*f.gaze.w*ss(-.3,-.85,n.y);
+        float3 coat=float3(in.tint)*(.50+.30*dot(n,f.key.xyz)*in.key)*(.45+.55*in.ao)*belly*f.tint.xyz*f.tint.w*.86;
         if(in.kind==6){
             float2 u=in.u.xy;
             float w=shut(bones[in.id],u);

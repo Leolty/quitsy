@@ -67,7 +67,7 @@ private struct SettingsPage:View {
                         Divider()
                         Text("Day").tag(0);Text("Sunset").tag(1);Text("Night").tag(2)
                     }
-                    Picker("Silk gathers on apps unused for",selection:pref({Prefs.dust},{Prefs.dust=$0})){
+                    Picker("Dust gathers on apps unused for",selection:pref({Prefs.dust},{Prefs.dust=$0})){
                         Text("1 week").tag(7.0);Text("2 weeks").tag(14.0);Text("1 month").tag(30.0)
                         Divider()
                         Text("Never").tag(0.0)

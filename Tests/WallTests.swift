@@ -8,7 +8,7 @@ import simd
         Tile(id:id,name:"App \(id)",age:age,front:front,away:away,min:min,key:"\(id)",process:0)
     }
     static func main() {
-        order();rack();silk();age();words();recall();prefs()
+        order();rack();silk();winding();age();words();recall();prefs()
         print("Order, thread lengths, silk, ageing, wording, likely last use and settings passed.")
     }
     static func order(){
@@ -50,6 +50,25 @@ import simd
         // An hour is not drawn like a month.
         let fresh=Example.picture(fresh:true).apps
         precondition(Rack.share(Order.open.score(Order.open.sorted(fresh)[0]),Order.open.span(fresh))<0.01)
+    }
+    // Silk winds around what is quitting, and comes off what stays.
+    static func winding(){
+        func cord()->Cord{Cord(id:3,x:200,length:180,size:40,dropping:false)}
+        func run(_ c:Cord,_ s:Double){for _ in 0..<Int((s*60).rounded()) {_=c.turn(1/60);c.step(1/60)}}
+        let c=cord();precondition(!c.turn(1/60) && c.wound==0)
+        c.wind(.done);c.wind(.off);precondition(c.winding == .none,"nothing was asked")
+        c.wind(.on);run(c,0.2);precondition(c.wound>0.04,"it doesn't show at once")
+        var last=c.wound,far:Float=0
+        for _ in 0..<Int(4.5*60) {run(c,1/60);precondition(c.wound>=last && c.wound<1);last=c.wound;far=max(far,abs(c.twist))}
+        precondition(last>0.9 && far>0.03 && far<0.5,"turned \(far)")
+        run(c,0.5);precondition(c.wound==1)
+        run(c,8);precondition(c.resting && !c.turn(1/60),"it never comes to rest")
+        c.wind(.off);run(c,0.4);precondition(c.slack>0.3 && c.wound==1);run(c,0.5);precondition(c.winding == .none && c.wound==0 && !c.turn(1/60))
+        c.wind(.on);run(c,0.3);c.wind(.done);run(c,0.5);precondition(c.wound==1,"the rest goes on quickly")
+        // Asked again while the silk comes off, it starts anew.
+        let d=cord();d.wind(.on);run(d,2);d.wind(.off);run(d,0.2);d.wind(.on);precondition(d.wound==0 && d.slack==0)
+        // With less motion it is simply there, and simply gone.
+        let e=cord();e.wind(.on,atOnce:true);precondition(e.wound==1 && !e.turn(1/60));e.wind(.off,atOnce:true);precondition(e.wound==0 && e.winding == .none)
     }
     static func silk(){
         func run(_ c:Cord,_ s:Float,_ each:()->Void={}){for _ in 0..<Int(s*60) {c.step(1/60);each()}}

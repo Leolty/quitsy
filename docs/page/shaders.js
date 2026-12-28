@@ -198,10 +198,11 @@ void main(){
   vec3 rgb=c.rgb/max(c.a,.01);int hour=int(r.light.x);
   if(vm.x>0.)rgb=rgb*.42+.05;
   else{
-    // Dust greys the colours first, then settles along the top edge.
-    rgb=mix(rgb,vec3(dot(rgb,vec3(.3,.59,.11)))*.88+vec3(.115,.108,.095),dust*.62);
-    float n=hash(floor(uv*size*2.)),top=ss(.34,.02,uv.y+.05*sin(uv.x*9.+vm.z))*dust,t=vt.y,band=(uv.x*.8+uv.y*.6-.72+t*1.7)/.17;
-    rgb=mix(rgb,vec3(.80,.765,.70),top*(.50+.22*n));rgb*=1.-.30*abs(t)+.16*t;
+    // Dust greys the colours first, then lies along the top edge and thins out below, in uneven drifts.
+    rgb=mix(rgb,vec3(dot(rgb,vec3(.3,.59,.11)))*.80+vec3(.150,.138,.118),min(1.,dust*1.5)*.74);
+    float n=hash(floor(uv*size*2.)),x=uv.x*6.+vm.z*1.7,drift=.10*sin(x)+.05*sin(x*2.3+1.),t=vt.y,band=(uv.x*.8+uv.y*.6-.72+t*1.7)/.17;
+    float lie=(.55*ss(.62,.04,uv.y+drift)+.45*ss(.24,.03,uv.y+drift*.6))*min(1.,.35+dust)*step(.001,dust);
+    rgb=mix(rgb,vec3(.74,.70,.625),lie*(.74+.20*n));rgb*=1.-.30*abs(t)+.16*t;
     rgb+=(vm.x<0. ? 0.:.30)*exp(-band*band)*sat(abs(t)*2.2)*(1.-.8*dust);rgb*=1.04-.10*uv.y;
   }
   if(hour==1)rgb*=vec3(1.02,.95,.87);

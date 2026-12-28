@@ -78,6 +78,10 @@ enum Words {
     }
     static func refused(_ name:String)->String {name+" is still open. It may be asking about unsaved work."}
     static let stayed="Still open"
+    static func again(_ name:String)->String {"Open "+name+" again"}
+    static let againShort="Open it again"
+    static func opening(_ name:String)->String {"Opening "+name+" again…"}
+    static func lost(_ name:String)->String {"Couldn’t open "+name+"."}
     static let show="Show"
     static func quitLabel(_ a:Tile)->String {"Quit "+a.name}
     static func detail(_ a:Tile)->String {

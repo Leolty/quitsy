@@ -4,7 +4,7 @@ import { sphere, rings, sectors, norm, cross, sub, add, mul, len, Growth, smooth
 import { Cord, Resident, Spring } from './life.js';
 import { programs } from './shaders.js';
 
-const { sin, cos, min, max, abs, exp, hypot, floor, round } = Math;
+const { sin, cos, min, max, abs, exp, hypot, floor, ceil, sqrt, round } = Math;
 const cam = norm([0, 0.096, 1]), up = cross(cam, [1, 0, 0]);
 const lights = [[[-0.62, 0.97, 0.78], [0.30, 0.73, -0.77]], [[-0.72, 0.80, 0.62], [0.45, 0.41, -0.74]], [[-0.86, 0.78, 0.51], [0.76, 0.51, -0.71]]].map(l => l.map(norm));
 const pencils = [[0.15, 0.19, 0.15, 0.74], [0.20, 0.12, 0.07, 0.70], [0.96, 0.89, 0.79, 0.52]];
@@ -130,14 +130,14 @@ export class Stage {
     this.wake();
   }
   cord(id) { return this.cords.find(c => c.id === id && c.cut === null); }
-  send(id) { const c = this.cord(id); if (!c) return; if (this.calm) return; this.expected.add(id); this.spider.fetch(c); this.wake(); }
+  send(id) { const c = this.cord(id); if (!c) return; if (!c.cutout) { c.wind('on', this.calm); this.wake(); } if (this.calm) return; this.expected.add(id); this.spider.fetch(c); this.wake(); }
   /** It has quit. The spider bites if it is on its way. If it is busy elsewhere the thread goes on its own, unless it is `patient`. */
   release(id, patient) {
-    const c = this.cord(id); if (!c) return;
+    const c = this.cord(id); if (!c) return; c.wind('done', this.calm);
     if (this.spider.target === c) this.spider.allow(); else if (!this.calm && (patient || this.spider.minds(c))) this.ready.add(id); else { this.spider.callOff(c); c.snap(3); this.trembled(c); }
     this.wake();
   }
-  spare(id) { this.expected.delete(id); this.ready.delete(id); const c = this.cord(id); if (c) this.spider.callOff(c); this.wake(); }
+  spare(id) { this.expected.delete(id); this.ready.delete(id); const c = this.cord(id); if (c) { this.spider.callOff(c); c.wind('off', this.calm); } this.wake(); }
   trembled(c) {
     this.expected.delete(c.id); this.ready.delete(c.id); this.dropped?.(c.id);
     for (const o of this.cords) { const d = abs(o.x.x - c.x.x); if (o !== c && o.cut === null && d < 190) o.shiver(26 * (1 - d / 190) * (o.x.x > c.x.x ? 1 : -1)); }
@@ -193,7 +193,8 @@ export class Stage {
     this.cords = this.cords.filter(c => !c.gone); this.markMix = min(1, this.markMix + dt / 0.35);
     let moving = this.markMix < 1;
     for (const c of this.cords) {
-      const want = this.fading.has(c.id) || (c.cut !== null && c.heat < 0) ? -1 : this.hot === c.id ? 1 : this.chosen === c.id ? 0.55 : 0;
+      const want = this.fading.has(c.id) || (c.cut !== null && c.heat < 0) ? -0.4 - 0.6 * c.wound : this.hot === c.id ? 1 : this.chosen === c.id ? 0.55 : 0;
+      if (c.turn(dt)) moving = true;
       if (abs(want - c.heat) > 0.004) { c.heat += (want - c.heat) * min(1, dt * 12); moving = true; }
       if (!c.resting && (c.brisk > 0.06 || c.delay > 0)) moving = true;
     }
@@ -290,11 +291,14 @@ export class Stage {
       if (!c.cutout && (whole || mid[1] < world.floor - w)) {
         const e = c.end;
         [-0.40, -0.33, 0.31, 0.41].forEach((dx, i) => { const strong = i % 3 === 0, edge = on(dx, -0.488); silk(front, [...curve(e, [(e[0] + edge[0]) / 2 + dx * 2, (e[1] + edge[1]) / 2 - 0.4], edge, 5), on(dx * 1.09, -0.42)], z + 3.5, (strong ? 2.1 : 1.2) * k ** 0.5, strong ? 0.86 : 0.5, c.phase + i * 1.3, { taper: 0.75 }); });
-        // Silk builds up on what nobody touches.
-        const bands = old <= 0 ? 0 : 5 + floor(old * 11);
-        for (let i = 0; i < bands; i++) {
-          const r = i + 0.5, seed = sin(r * 7.3 + c.phase * 3), y0 = -0.42 + 0.80 * r / bands + 0.09 * seed, y1 = y0 + 0.34 * sin(r * 2.1 + c.phase) + 0.04;
-          silk(front, curve(on(-0.488, max(-0.4, y0)), on(0.25 * seed, (y0 + y1) / 2 + 0.06), on(0.488, max(-0.4, min(0.42, y1))), 8), z + 4, 1.1 + (i % 3 ? 0 : 0.5 * old), 0.40 + 0.25 * old * abs(seed), c.phase + r * 2.1);
+        // Bands of silk from the bottom up, each one over the front and then on behind the icon, close along its rounded corners.
+        for (let i = 0, fade = 1 - c.slack * c.slack, size = max(0.8, w / 42); i < 12; i++) {
+          const u = sat((c.wound * 12 - i) * 1.5); if (u <= 0) break;
+          const seed = sin(i * 7.3 + c.phase * 3), from = 0.43 - 0.76 * i / 12 + 0.035 * seed, sag = 0.035 + c.slack * (0.26 + 0.12 * seed), edge = y => 0.27 + sqrt(0.235 * 0.235 - min(0.2, max(0, abs(y) - 0.26)) ** 2);
+          const y0 = max(-0.44, min(0.45, from)), y1 = max(-0.44, min(0.45, from - 0.05 - 0.13 * sin(i * 2.1 + c.phase))), x0 = -edge(y0), x1 = edge(y1);
+          const band = Array.from({ length: max(1, ceil(8 * u)) + 1 }, (_, j) => { const t = min(u, j / 8), y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t); return on(x0 + (x1 - x0) * t, c.slack > 0 ? y : min(0.485, y)); });
+          silk(front, band.map(p => [p[0] + 0.5, p[1] + 1.3]), z + 4, 1.9 * size, 0.30 * fade, 0, { kind: 1 });
+          silk(front, band, z + 4.2, (2.5 + 0.5 * seed) * size, 0.92 * fade, c.phase + i * 2.1);
         }
       }
     });

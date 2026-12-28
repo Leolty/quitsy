@@ -69,7 +69,7 @@ extension Quitsy {
             var asked=[Int](),gone=true
             let really=home!.quit!;home!.quit={a in asked.append(a.id);return gone ? really(a):true}
             let a=home!.rows[3].id,b=home!.rows[4].id
-            home!.select(a);home!.press();check(home!.subject?.id==a && home!.face == .quitting && !home!.canPress && home!.leaving[a] != nil && home!.stage!.fading.contains(a));await wait(450);snap("quitting")
+            home!.select(a);home!.press();check(home!.subject?.id==a && home!.face == .quitting && !home!.canPress && home!.leaving[a] != nil && home!.stage!.fading.contains(a));check(home!.stage!.cord(a)!.winding == .on);await wait(450);snap("quitting")
             let after=home!.stage!.cord(b)!.place
             // Somebody who thinks nothing happened, and clicks and clicks.
             let since=CACurrentMediaTime();var told=0.0,calm=0.0
@@ -82,13 +82,19 @@ extension Quitsy {
             print(String(format:"ok clicking on quits nobody else. Said after %.1f s, down after %.1f s",told,calm))
             await until{home!.canPress};check(home!.subject?.id==b && home!.face == .quit && home!.stage!.cord(b)!.place<after);same("then it is the next one's turn")
             await until{home!.stage!.resident.act == .still};check(home!.stage!.expected.isEmpty && home!.stage!.fading.isEmpty);same("and the spider comes home")
+            // The wrong one? It can be opened again, and hangs there anew.
+            check(home!.regret?.tile.id==a);let few=home!.rows.count,name=home!.regret!.tile.name;home!.openAgain();await wait(300)
+            check(home!.rows.count==few+1 && home!.rows.last?.name==name && home!.regret==nil && home!.subject?.id==b);same("what has quit can be opened again")
+            // Someone who picks another icon right after one is gone can press Quit at once.
+            home!.select(home!.rows[6].id);home!.press();await until{home!.parting==nil};let quick=home!.rows[8].id;home!.select(quick);home!.press();check(home!.leaving[quick] != nil,"the first click was swallowed");same("a choice makes the button ready at once")
+            await until{home!.stage!.resident.act == .still && home!.canPress}
             // Five in a row, chosen one by one. None may hang about after it has quit.
             let five=home!.rows[1...5].map(\.id),from=CACurrentMediaTime();asked=[]
             for id in five {home!.select(id);home!.press();await wait(250)}
             await until{five.allSatisfy{home!.stage!.cord($0)==nil}};let took=CACurrentMediaTime()-from
             check(asked==five && took<4.5,"\(asked.count) asked, \(took) s");print(String(format:"ok five in a row, down after %.1f s",took))
             await until{home!.stage!.resident.act == .still && home!.canPress};check(home!.stage!.expected.isEmpty && home!.leaving.isEmpty && home!.rows.count==home!.stage!.cords.count)
-            let left=home!.rows.count
+            let left=home!.rows.count;snap("again")
             sampleData.removeLast(2);update();await wait(300);check(home!.rows.count==left-2 && !home!.stage!.resident.busy);same("apps that quit by themselves just drop")
             // Some stay open, to ask about saving.
             gone=false;var shown=0;home!.bring={_ in shown+=1};let stay=home!.rows[1...4].map(\.id)
@@ -252,6 +258,16 @@ extension Quitsy {
             _=requestQuit(a);_=requestQuit(second)
             await until{next.isTerminated && beta.isTerminated && delta.isTerminated}
             guard next.isTerminated,beta.isTerminated,delta.isTerminated else{print("Fixture cleanup failed");exit(1)}
+            // Opened again from the wall.
+            await until{home?.regret != nil};guard home?.regret != nil else{print("Nothing to open again");exit(1)}
+            let back=home!.regret!.tile;home?.openAgain()
+            await until{NSWorkspace.shared.runningApplications.contains{$0.bundleIdentifier==back.key && !$0.isTerminated}}
+            guard let anew=NSWorkspace.shared.runningApplications.first(where:{$0.bundleIdentifier==back.key && !$0.isTerminated}) else{print("It didn't open again");exit(1)}
+            await until{home?.rows.contains{$0.process==anew.processIdentifier}==true}
+            guard home?.rows.contains(where:{$0.process==anew.processIdentifier})==true,!anew.isActive else{print("Opened again, but not on the wall");exit(1)}
+            _=anew.terminate();await until{anew.isTerminated}
+            if !anew.isTerminated {_=anew.terminate();await until{anew.isTerminated}}
+            print(back.name,"was opened again from the wall, and stayed in the background.")
             print("All fixtures exited normally.")
             hide();NSApp.terminate(nil)
         } catch {print("Fixture error",error);exit(1)}

@@ -42,6 +42,15 @@ final class Cord {
     var dust:Float=0                      // 0 used, 1 not touched for months
     var delay:Float=0
     let phase:Float
+    // Asked to quit, silk winds around the icon, as a spider wraps what it
+    // catches. It takes as long as an app is given to leave. Once the app has
+    // gone the rest goes on quickly, and if it stays the silk comes off.
+    enum Winding {case none,on,done,off}
+    private(set) var winding=Winding.none
+    private(set) var wound:Float=0        // 0 none, 1 all of it
+    private(set) var slack:Float=0        // coming off, 0 to 1
+    private var waited:Float=0
+    static let patience:Float=5
     // After the cut: how many points stay up on the beam, and how long ago.
     private(set) var cut:Int?
     private(set) var since:Float=0
@@ -81,6 +90,34 @@ final class Cord {
         stir();pluck=0;pop.v+=2.7
         length.v+=130*(0.5+0.5*min(1,Self.give))
         whirl+=(phase>5 ? 5.5:-5.5)*min(1,Self.give)
+    }
+    func wind(_ w:Winding,atOnce:Bool=false){
+        guard w != winding else{return}
+        switch w {
+        case .on:if winding != .none {wound=0};waited=0;slack=0;if atOnce {wound=1}
+        case .done:if winding == .none {return};if atOnce {wound=1}
+        case .off:if winding != .on {return};if atOnce {wound=0;winding = .none;return}
+        case .none:wound=0;slack=0
+        }
+        winding=w
+    }
+    // Says whether there is something new to draw.
+    func turn(_ dt:Float)->Bool{
+        switch winding {
+        case .none:return false
+        case .on:
+            guard wound<1 else{return false}
+            waited+=dt;wound=max(wound,1-pow(1-min(1,waited/Self.patience),1.5))
+            // It turns a little under the silk, one way and the other.
+            stir();whirl+=4.2*cos(waited*4.8+phase)*min(1,Self.give)*min(1,(Self.patience-waited)*2)*dt
+        case .done:
+            guard wound<1 else{return false}
+            wound=min(1,wound+dt/0.45)
+        case .off:
+            slack+=dt/0.7
+            if slack>=1 {winding = .none;wound=0;slack=0}
+        }
+        return true
     }
     func shiver(_ strength:Float){
         let amount=strength*min(1.5,Self.give)

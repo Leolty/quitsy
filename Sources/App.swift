@@ -34,6 +34,7 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
     }()
     var dialog=false
     var sampleData=[Tile](),sampleDays:Double?
+    private var homes=[Int:URL]()          // of what was asked to quit while the window is open
     var prepared=false
     var use=[Int:AppUse]()
     let worker=DispatchQueue(label:"com.leolty.Quitsy.usage",qos:.utility)
@@ -214,7 +215,25 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
         guard CommandLine.arguments.contains("--fixtures"),let bid=app.bundleIdentifier,let name=["Alpha","Beta","Gamma","Delta"].first(where:{bid=="com.leolty.AtticFixture"+$0}),
               let path=app.bundleURL?.standardizedFileURL.path,path==FileManager.default.currentDirectoryPath+"/work/native/fixtures/"+name+".app" else{return false}
         #endif
+        // Where it is, in case it is wanted again.
+        homes[a.id]=app.bundleURL
         return app.terminate()
+    }
+    // Opens what has just quit, without bringing it forward.
+    func openAgain(_ a:Tile)->Bool{
+        if demo {
+            sampleData.append(Tile(id:(sampleData.map(\.id).max() ?? 0)+1000,name:a.name,age:0,front:false,away:0,min:0,key:a.key,process:0,use:a.use))
+            update();return true
+        }
+        guard let url=homes[a.id],FileManager.default.fileExists(atPath:url.path) else{return false}
+        let how=NSWorkspace.OpenConfiguration();how.activates=false;how.addsToRecentItems=false
+        #if QUITSY_TEST
+        how.arguments=ProcessInfo.processInfo.environment["AGAIN"].map{[$0]} ?? []
+        #endif
+        NSWorkspace.shared.openApplication(at:url,configuration:how){[weak self] _,error in
+            if error != nil {DispatchQueue.main.async{self?.home?.say(Words.lost(a.name))}}
+        }
+        return true
     }
     @objc private func toggle(){
         if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control)==true {
@@ -279,6 +298,7 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
         page.quit={ [weak self] in self?.requestQuit($0) ?? false }
         page.look={ [weak self] in self?.update() }
         page.bring={ [weak self] in self?.bring($0) }
+        page.again={ [weak self] in self?.openAgain($0) ?? false }
         page.asked={ [weak self] in self?.sortBy($0) }
         page.openMenu={ [weak self] in self?.presentMenu($0) }
         page.leaveOut={ a in Prefs.leftOut[a.key]=a.name }
@@ -336,7 +356,7 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
     func hide(){
         if let outside {NSEvent.removeMonitor(outside);self.outside=nil}
         prepared=false
-        sampleData=[]
+        sampleData=[];homes=[:]
         pending?.cancel();pending=nil;refresh?.invalidate();refresh=nil
         stopMeter()
         window?.animationBehavior = .none

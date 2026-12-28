@@ -18,6 +18,8 @@ import AppKit
     private var words=[BeamWord]()
     private var more:BeamWord!
     private var quitButton:QuitButton!
+    private var againButton:AgainButton!
+    private(set) var regret:(tile:Tile,until:Date)?   // the last one that quit, to open again
     private let label=PaperTag(frame:.zero)
     private let page=Answer()
     private var falling=[Int:Tile]()        // has quit, the thread isn't bitten through yet
@@ -29,7 +31,7 @@ import AppKit
     // The button does nothing before this. A second click on "nothing
     // happened" must never quit whoever comes next.
     private var armed:CFTimeInterval=0
-    static let patience=5.0,pause=0.6
+    static let patience=Double(Cord.patience),pause=0.6,second=12.0
     private var notice:(text:String,until:Date)?
     private var lastMarks=""
     private var resident:(growth:Growth,coat:Int,new:Bool)
@@ -38,6 +40,7 @@ import AppKit
     var leaveOut:((Tile)->Void)?
     var quit:((Tile)->Bool)?
     var bring:((Tile)->Void)?
+    var again:((Tile)->Bool)?
     var asked:((Order)->Void)?
     var openMenu:((NSView)->Void)?
 
@@ -54,6 +57,7 @@ import AppKit
         }
         more=BeamWord(more:760-46,self,#selector(menuAction));addSubview(more)
         quitButton=QuitButton(self,#selector(press));addSubview(quitButton)
+        againButton=AgainButton(self,#selector(openAgain));addSubview(againButton)
         addSubview(label)
         arrange(opening:true)
     }
@@ -126,6 +130,9 @@ import AppKit
         let a=subject
         stage?.fading=Set(leaving.keys).union(falling.keys)
         quitButton.isHidden=a==nil
+        if let r=regret,r.until<=Date() {regret=nil}
+        if let r=regret {againButton.say(r.tile.name)}
+        againButton.isHidden=regret==nil
         if let a {
             let waiting=leaving[a.id] != nil || parting != nil
             quitButton.face=waiting ? .quitting:stayed[a.id] != nil ? .show:.quit
@@ -183,7 +190,7 @@ import AppKit
         }
         line(2){ink(reading.2,Box(x:26,y:521,width:470,height:20),font:.rounded(13.5,.medium),color:NSColor.linen.withAlphaComponent(0.84))}
         let up=sample ? Words.sampleNote+" · "+Words.uptime(snapshot.days):Words.uptime(snapshot.days)
-        ink(up,Box(x:500,y:512,width:220,height:20),font:.rounded(12.5,.medium),color:NSColor.linen.withAlphaComponent(0.74),align:.center)
+        if regret==nil {ink(up,Box(x:500,y:512,width:220,height:20),font:.rounded(12.5,.medium),color:NSColor.linen.withAlphaComponent(0.74),align:.center)}
         NSGraphicsContext.restoreGraphicsState()
     }
     private func turn(){if !snapshot.reduce && window != nil {turned=CACurrentMediaTime()}}
@@ -205,6 +212,7 @@ import AppKit
         let here=Set(data.apps.map(\.id))
         for a in before where !here.contains(a.id) {
             let mine=leaving.removeValue(forKey:a.id) != nil || stayed.removeValue(forKey:a.id) != nil
+            if mine,again != nil {regret=(a,Date().addingTimeInterval(Self.second));after(Self.second+0.05){$0.settle()}}
             if mine,parting==nil,selected==a.id {
                 let i=before.firstIndex{$0.id==a.id} ?? 0,free:(Tile)->Bool={here.contains($0.id) && self.leaving[$0.id]==nil}
                 parting=(a,i==0 ? nil:before[(i+1)...].first(where:free)?.id ?? before[..<i].last(where:free)?.id)
@@ -267,7 +275,8 @@ import AppKit
     func select(_ id:Int){
         guard rows.contains(where:{$0.id==id}) else{return}
         if id != selected {turn()}
-        parting=nil;selected=id;touched=true;notice=nil;stage?.pick(id);settle()
+        // Chosen on purpose, so the button is ready at once.
+        parting=nil;selected=id;touched=true;notice=nil;armed=0;stage?.pick(id);settle()
         if let a=subject {NSAccessibility.post(element:NSApp as Any,notification:.announcementRequested,userInfo:[.announcement:Words.detail(a),.priority:NSAccessibilityPriorityLevel.medium.rawValue])}
     }
     // The button. While an app is quitting, and just after, clicks land here
@@ -294,6 +303,11 @@ import AppKit
                 self.look?()
             }}
         }
+    }
+    @objc func openAgain(){
+        guard let r=regret else{return}
+        regret=nil
+        say(again?(r.tile)==true ? Words.opening(r.tile.name):Words.lost(r.tile.name));settle()
     }
     private var watching:Timer?
     var look:(()->Void)?
@@ -373,7 +387,7 @@ import AppKit
         let text=Spoken();text.setAccessibilityRole(.staticText);text.setAccessibilityParent(self)
         text.setAccessibilityValue([reading.0,reading.1,reading.2,Words.uptime(snapshot.days)].joined(separator:". "))
         if let w=window {text.setAccessibilityFrame(w.convertToScreen(convert(Box(x:20,y:452,width:480,height:92),to:nil)))}
-        let all:[Any]=words+threads+[text,quitButton as Any,more as Any]
+        let all:[Any]=words+threads+[text,quitButton as Any]+(regret==nil ? []:[againButton as Any])+[more as Any]
         spoken=all
         return all
     }

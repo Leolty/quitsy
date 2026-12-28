@@ -36,7 +36,7 @@ enum Prefs {
         get{Hour(rawValue:read("Light",-1))}
         set{write("Light",newValue?.rawValue ?? -1)}
     }
-    // Days without use before silk gathers. 0 is never.
+    // Days without use before dust gathers. 0 is never.
     static var dust:Double {
         get{read("DustAfter",14.0)}
         set{write("DustAfter",newValue)}

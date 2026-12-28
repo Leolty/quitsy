@@ -132,13 +132,15 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
     private(set) var expected=Set<Int>()  // the spider is on its way to these
     func send(_ id:Int){
         guard let c=cord(id) else{return}
-        if reduce {return}
+        c.wind(.on,atOnce:reduce);heating=true
+        if reduce {wake();return}
         expected.insert(id);resident.fetch(c);wake()
     }
     // Its app has quit. If the spider is on its way it bites now. If it is busy
     // elsewhere the thread goes on its own: what has quit doesn't hang about.
     func release(_ id:Int){
         guard let c=cord(id) else{return}
+        c.wind(.done,atOnce:reduce)
         if expected.contains(id),resident.minds(c) {
             if resident.target===c {resident.allow()}else{ready.insert(id)}
         }else{resident.callOff(c);c.snap(at:3);trembled(c)}
@@ -147,7 +149,7 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
     private var ready=Set<Int>()
     func spare(_ id:Int){
         expected.remove(id);ready.remove(id)
-        if let c=cord(id) {resident.callOff(c)}
+        if let c=cord(id) {resident.callOff(c);c.wind(.off,atOnce:reduce);heating=true}
         wake()
     }
     func cord(_ id:Int)->Cord? {cords.first{$0.id==id && $0.cut==nil}}
@@ -332,8 +334,10 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
         markMix=min(1,markMix+dt/0.35);if markMix==1 {before=nil}
         heating=false
         for c in cords {
-            let want:Float=fading.contains(c.id) || c.cut != nil && (warmth[c.id] ?? 0)<0 ? -1:hot==c.id ? 1:chosen==c.id ? 0.55:0
+            // The colour goes as the silk comes.
+            let want:Float=fading.contains(c.id) || c.cut != nil && (warmth[c.id] ?? 0)<0 ? -0.4-0.6*c.wound:hot==c.id ? 1:chosen==c.id ? 0.55:0
             let w=warmth[c.id] ?? 0
+            if c.turn(dt) {heating=true}
             if abs(want-w)>0.004 {warmth[c.id]=w+(want-w)*min(1,dt*12);heating=true}
         }
         let moving=cords.contains{!$0.resting && ($0.brisk>0.06 || $0.delay>0)} || markMix<1 || heating
@@ -376,6 +380,25 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
         }
     }
     private func curve(_ a:P,_ m:P,_ b:P,_ n:Int=6)->[P]{(0...n).map{i in let t=Float(i)/Float(n);return a*(1-t)*(1-t)+m*2*t*(1-t)+b*t*t}}
+
+    // Bands of silk from the bottom up, each one over the front and then on
+    // behind the icon, close along its rounded corners.
+    private func wrap(_ c:Cord,_ on:(Float,Float)->P,z:Float,_ front:inout [Seg]){
+        let loops=12,fade=1-c.slack*c.slack,k=max(0.8,c.wideNow/42)
+        for i in 0..<loops {
+            let u=sat((c.wound*Float(loops)-Float(i))*1.5);if u<=0 {break}
+            let r=Float(i),seed=sin(r*7.3+c.phase*3)
+            let from=0.43-0.76*r/Float(loops)+0.035*seed,to=from-0.05-0.13*sin(r*2.1+c.phase),sag=0.035+c.slack*(0.26+0.12*seed)
+            func edge(_ y:Float)->Float{let d=max(0,abs(y)-0.26);return 0.27+(0.235*0.235-min(d,0.2)*min(d,0.2)).squareRoot()}
+            let y0=max(-0.44,min(0.45,from)),y1=max(-0.44,min(0.45,to)),x0 = -edge(y0),x1=edge(y1),n=8
+            let line=(0...max(1,Int((Float(n)*u).rounded(.up)))).map{(j:Int)->P in
+                let t=min(u,Float(j)/Float(n)),y=y0+(y1-y0)*t+sag*4*t*(1-t)
+                return on(x0+(x1-x0)*t,c.slack>0 ? y:min(0.485,y))
+            }
+            silk(&front,line.map{$0+P(0.5,1.3)},z:z+4,width:1.9*k,alpha:0.30*fade,phase:0,kind:1)
+            silk(&front,line,z:z+4.2,width:(2.5+0.5*seed)*k,alpha:0.92*fade,phase:c.phase+r*2.1)
+        }
+    }
 
     func render(to texture:MTLTexture,present drawable:CAMetalDrawable?=nil){
         frames+=1
@@ -455,14 +478,7 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
                     let strong=i==0||i==3,edge=on(dx,-0.488),over=on(dx*1.09,-0.42)
                     silk(&front,curve(e,(e+edge)*0.5+P(dx*2,-0.4),edge,5)+[over],z:z+3.5,width:strong ? 2.1:1.2,alpha:strong ? 0.86:0.5,phase:c.phase+Float(i)*1.3,taper:0.75)
                 }
-                // Silk builds up on what nobody touches: long, slack, uneven
-                // lines, wound around it from one side to the other.
-                let bands=old<=0 ? 0:5+Int(old*11)
-                for i in 0..<bands {
-                    let r=Float(i)+0.5,seed=sin(r*7.3+c.phase*3),t=r/Float(bands)
-                    let y0 = -0.42+0.80*t+0.09*seed,y1=y0+0.34*sin(r*2.1+c.phase)+0.04
-                    silk(&front,curve(on(-0.488,max(-0.4,y0)),on(0.25*seed,(y0+y1)/2+0.06),on(0.488,max(-0.4,min(0.42,y1))),8),z:z+4,width:1.1+0.5*old*Float(i%3==0 ? 1:0),alpha:0.40+0.25*old*abs(seed),phase:c.phase+r*2.1)
-                }
+                if c.wound>0 {wrap(c,on,z:z,&front)}
             }
         }
         kept=(cords.count,cords.map(\.dust),shade,behind,front,cards,casts)
