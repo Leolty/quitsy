@@ -45,7 +45,8 @@ enum Launch {
         }
         for app in others {_=app.terminate()}
         for _ in 0..<120 {
-            if others.allSatisfy({$0.isTerminated}) {return true}
+            // On a busy Mac, isTerminated can lag seconds behind the process itself.
+            if others.allSatisfy({$0.isTerminated || (kill($0.processIdentifier,0) != 0 && errno==ESRCH)}) {return true}
             try? await Task.sleep(nanoseconds:50_000_000)
         }
         return false

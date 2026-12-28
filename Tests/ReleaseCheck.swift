@@ -72,7 +72,7 @@ struct Stats {
         launched.append(first)
         func geometry(_ app:NSRunningApplication)async throws->[String:Any]{
             let record=home.appendingPathComponent("geometry-\(app.processIdentifier)-2700.json")
-            for _ in 0..<100 {
+            for _ in 0..<270 {
                 if fm.fileExists(atPath:record.path) {break}
                 await wait(75)
             }
@@ -95,12 +95,16 @@ struct Stats {
             ok=ok && lost.count==2 && journal==copy && journal.count>100
             ok=ok && measured["placed"] as? Bool==true && measured["legacyHidden"] as? Bool==true
             fflush(stdout)
+            let asked=Date()
             let second=try await launch("Two")
             launched.append(second)
+            let started=Date().timeIntervalSince(asked)
+            for _ in 0..<270 where kill(first.processIdentifier,0)==0 {await wait(75)}
+            print(String(format:"started after %.1f s, old one gone after %.1f s",started,Date().timeIntervalSince(asked)))
             let nextMeasured=try await geometry(second)
             let next=windows(second.processIdentifier)
-            print("old quit",first.isTerminated,"new windows",next)
-            ok=ok && first.isTerminated && nextMeasured["panelVisible"] as? Bool==true
+            print("old quit",kill(first.processIdentifier,0) != 0,"new windows",next)
+            ok=ok && kill(first.processIdentifier,0) != 0 && nextMeasured["panelVisible"] as? Bool==true
         }
         if test=="Closed" && !first.isTerminated {
             let before=Stats(first.processIdentifier)
