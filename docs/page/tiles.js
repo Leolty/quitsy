@@ -1,34 +1,10 @@
-// Little pictures to hang up: the letters of the name, and apps that don't
-// exist but that everybody has open.
+// Little pictures to hang up: apps that don't exist but that everybody has open.
 function tile(side, [from, to], draw) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = side; g.scale(side / 100, side / 100);
   const paint = g.createLinearGradient(0, 0, 0, 100); paint.addColorStop(0, from); paint.addColorStop(1, to);
   g.fillStyle = paint; g.beginPath(); g.roundRect(0.8, 0.8, 98.4, 98.4, 23); g.fill(); g.save(); g.clip();
   g.shadowColor = 'rgb(0 0 0 / .22)'; g.shadowBlur = side / 32; g.shadowOffsetY = side / 60; g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; draw(g); g.restore();
   return c;
-}
-
-// MARK: The name
-// Face, and the same colour in shadow.
-const faces = { Q: ['#5cc27c', '#2f8a50'], u: ['#5fa9ea', '#2f6fb4'], i: ['#fbbd4b', '#d48418'], t: ['#f4775a', '#bd4027'], s: ['#9a86e6', '#5f4cb4'], y: ['#4fc0b4', '#23857b'], B: ['#b9835a', '#7a4d30'] };
-const ties = { t: 0.46, y: 0.2, u: 0.24 }, rim = 0.085, deep = 0.075, above = 0.1;
-/**
- * A letter cut out like a sticker: coloured face, cream rim, a little thickness.
- * It hangs from the middle of the top of its square. Lengths are in letter sizes.
- */
-export function letter(l, side) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = side;
-  g.font = '200px Cherry, Nunito, sans-serif'; const m = g.measureText(l), left = m.actualBoundingBoxLeft / 200, wide = left + m.actualBoundingBoxRight / 200, up = m.actualBoundingBoxAscent / 200, tall = up + m.actualBoundingBoxDescent / 200;
-  const tie = wide * (ties[l] ?? 0.5), square = Math.max(2 * (Math.max(tie, wide - tie) + 0.12), tall + above + rim + deep + 0.03), z = side / square, x = side / 2 + (left - tie) * z, y = (above + up) * z, [face, shade] = faces[l];
-  g.font = `${z}px Cherry, Nunito, sans-serif`; g.lineJoin = 'round';
-  const cut = (dx, dy, colour, width) => { g.fillStyle = g.strokeStyle = colour; g.lineWidth = width * z; if (width) g.strokeText(l, x + dx * z, y + dy * z); g.fillText(l, x + dx * z, y + dy * z); };
-  for (let k = deep; k > 0; k -= 1.2 / z) cut(k * 0.35, k, '#d9c4a2', rim * 2);
-  cut(0, 0, '#fff6e4', rim * 2);
-  for (let k = 0.045; k > 0; k -= 1.2 / z) cut(k * 0.2, k * 0.8, shade, 0);
-  cut(0, 0, face, 0);
-  // Light along the upper left edges.
-  const t = document.createElement('canvas'), h = t.getContext('2d'); t.width = t.height = side; h.font = g.font; h.fillStyle = 'rgb(255 255 255 / .34)'; h.fillText(l, x, y); h.globalCompositeOperation = 'destination-out'; h.fillStyle = '#000'; h.fillText(l, x + 0.028 * z, y + 0.036 * z); g.drawImage(t, 0, 0);
-  return { art: c, tie, wide, up, tall, square, above };
 }
 
 const flat = g => { g.shadowColor = 'transparent'; };

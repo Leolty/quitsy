@@ -10,9 +10,9 @@ final class Camera:@unchecked Sendable {
     private let folder:URL,number:UInt32,done=DispatchSemaphore(value:0),room=DispatchSemaphore(value:24)
     private let store=DispatchQueue(label:"film",qos:.userInitiated,attributes:.concurrent)
     private var rolling=true,times=[Double](),size=(0,0,0)
-    static let rate=50.0
+    private let rate:Double
 
-    init(_ w:NSWindow,_ folder:URL){number=UInt32(w.windowNumber);self.folder=folder}
+    init(_ w:NSWindow,_ folder:URL,rate:Double){self.rate=rate;number=UInt32(w.windowNumber);self.folder=folder}
     func start(){
         try? FileManager.default.removeItem(at:folder);try! FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
         let t=Thread{[self] in
@@ -24,8 +24,8 @@ final class Camera:@unchecked Sendable {
                     let n=times.count;times.append(at);size=(cg.width,cg.height,cg.bytesPerRow);room.wait()
                     store.async{[self] in autoreleasepool{try! (cg.dataProvider!.data! as Data).write(to:raw(n))};room.signal()}
                 }
-                beat=max(beat+1,((CACurrentMediaTime()-from)*Self.rate).rounded(.down))
-                let left=from+beat/Self.rate-CACurrentMediaTime();if left>0 {Thread.sleep(forTimeInterval:left)}
+                beat=max(beat+1,((CACurrentMediaTime()-from)*rate).rounded(.down))
+                let left=from+beat/rate-CACurrentMediaTime();if left>0 {Thread.sleep(forTimeInterval:left)}
             }
             done.signal()
         }
@@ -46,7 +46,7 @@ final class Camera:@unchecked Sendable {
             try? FileManager.default.removeItem(at:raw(n))
         }}
         // How long each picture stays, in milliseconds.
-        let ends=times.dropFirst()+[(times.last ?? 0)+1/Self.rate],ms=zip(times,ends).map{Int(($1*1000).rounded())-Int(($0*1000).rounded())}
+        let ends=times.dropFirst()+[(times.last ?? 0)+1/rate],ms=zip(times,ends).map{Int(($1*1000).rounded())-Int(($0*1000).rounded())}
         try! ms.map(String.init).joined(separator:"\n").write(to:folder.appendingPathComponent("times.txt"),atomically:true,encoding:.utf8)
         print(times.count,"pictures in",String(format:"%.1f s, longest gap %d ms",times.last ?? 0,ms.max() ?? 0))
     }
@@ -63,10 +63,10 @@ extension Quitsy {
             while CACurrentMediaTime()-t<s {let u=CGFloat((CACurrentMediaTime()-t)/s),k=u*u*(3-2*u);home!.point(Point(x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k));await wait(0.008)}
         }
         let whole=CGRect(origin:.zero,size:Home.size),corner=CGRect(x:0,y:28,width:440,height:324)
-        let shot=["film-choose","film-dust"].contains(name) ? corner:whole
+        let shot=name=="film-dust" ? corner:whole
         show(sample:Example.picture(fresh:name=="film-restart"),hour:name=="film-restart" ? .lamp:name=="film-quit" ? .sun:.window)
         await until{home?.stage != nil}
-        let camera=Camera(window!,URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("work/pictures/"+name.replacingOccurrences(of:"film-",with:"")))
+        let camera=Camera(window!,URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("work/pictures/"+name.replacingOccurrences(of:"film-",with:"")),rate:name=="film" ? 33:50)
         if name != "film-restart" {await until{resident().act == .still};await wait(6)}
         let far=Point(x:570,y:330)
         switch name {
@@ -76,13 +76,6 @@ extension Quitsy {
             home!.select(home!.rows[2].id);await wait(0.6);await glide(at(2),Point(x:250,y:497),0.6)
             home!.askQuit();await until{resident().act == .cling};await until{resident().act == .still};await wait(0.9)
             sortBy(.memory);await wait(2.4);sortBy(.last);await wait(2.4);sortBy(.open);await wait(2.2)
-        case "film-point":
-            camera.start();await wait(0.4);var from=far
-            for i in [15,8,4,1] {await glide(from,at(i),0.65);from=at(i);await wait(0.35)}
-            await glide(from,far,0.6);home!.stage!.pointer(nil,over:nil);await wait(0.7)
-        case "film-choose":
-            camera.start();await wait(0.2);var from=Point(x:420,y:300)
-            for i in [3,5,1] {await glide(from,at(i),0.45);from=at(i);home!.select(home!.rows[i].id);await wait(1.05)}
         case "film-quit":
             camera.start();await wait(0.3);home!.select(home!.rows[3].id);await wait(0.6)
             home!.askQuit();await until{resident().act == .cling};await until{resident().act == .still};await wait(1.2)
@@ -95,7 +88,7 @@ extension Quitsy {
             await until{home!.stage!.frames>4};await wait(0.15);camera.start();await until{resident().act == .still};await wait(1.4)
         default:print("no film called",name);return
         }
-        camera.stop(shot,wide:name=="film" ? 1140:800);hide()
+        camera.stop(shot,wide:name=="film" ? 1520:800);hide()
     }
 }
 #endif

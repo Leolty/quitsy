@@ -1,7 +1,8 @@
 // The project page: the wall, the silk and the spider of the app, alive.
 import { Painter, Stage, rack } from './stage.js';
 import { Growth, BITSY, names, paint } from './body.js';
-import { apps, letter } from './tiles.js';
+import { apps } from './tiles.js';
+import { letters as drawn } from './letters.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement;
 const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
@@ -21,7 +22,7 @@ try { painter = new Painter(touch ? 0.5 : 1); } catch (e) { root.classList.remov
 if (painter) start().catch(e => { root.classList.remove('live'); console.error(e); });
 
 async function start() {
-  await Promise.all([document.fonts.load('900 80px Nunito'), document.fonts.load('80px Cherry', 'QuitsyB')]).catch(() => {});
+  await document.fonts.load('900 80px Nunito').catch(() => {});
   const walls = {}, rooms = {};
   const wallOf = async (h, kind) => { const all = kind === 'wall' ? walls : rooms; return all[h] ??= load(`${kind}-${h}.webp`).then(i => painter.picture(i)); };
   const [wide, room] = await Promise.all([wallOf(hour, 'wall'), wallOf(hour, 'room')]);
@@ -47,9 +48,11 @@ async function start() {
   // The name. Q and U go, a B comes down, and it says who lives here.
   const world = { across: 900, down: depth, top: 27.5, floor: 375 }, hint = $('hint'), hero = $('hero'), bitsy = $('bitsy');
   if (touch) hint.textContent = 'Tap a letter.';
-  const letters = new Stage(painter, $('letters'), world, { wall: wide, hour, home: [700, 408], growth: grown, coat: BITSY, side: 640, most: 14 });
+  const side = touch ? 512 : 896, letters = new Stage(painter, $('letters'), world, { wall: wide, hour, home: [700, 408], growth: grown, coat: BITSY, side, most: 14 });
   letters.calm = calm;
-  const drawn = Object.fromEntries([...'QuitsyB'].map(l => [l, letter(l, 640)]));
+  await Promise.all(Object.entries(drawn).map(async ([l, d]) => {
+    const i = await load(`letter-${l.toLowerCase()}.webp`), c = d.art = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = side; g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, side, side);
+  }));
   let shown = [...'Quitsy'].map((l, i) => ({ l, spot: i, id: i })), ids = 20, touched = false, asBitsy = false, spots = [], turn = 0;
   const spell = opening => letters.hang(shown.map(({ l, spot, id }) => ({ id, art: drawn[l].art, ...(l === 'B' ? spots.B : spots[spot]) })), opening);
   const say = text => { hint.classList.add('off'); clearTimeout(say.later); if (text) say.later = setTimeout(() => { hint.textContent = text; hint.classList.remove('off'); }, 450); };
@@ -71,9 +74,9 @@ async function start() {
   const press = id => { const s = shown.find(o => o.id === id); if (!s || s.going) return; if ('Qu'.includes(s.l)) bite(...shown.filter(o => 'Qu'.includes(o.l) && !o.going)); else bite(s); };
   const layLetters = m => {
     // The longest thread first, like on the wall, and no two letters alike.
-    const { across, narrow } = m, scale = [1, 0.82, 0.85, 0.865, 0.825, 0.855], lean = [-5, 4, -4, 5, -5, 5], word = [...'Quitsy'], apart = 0.125;
-    const total = word.reduce((a, l, i) => a + (drawn[l].wide + (i < 5 ? apart : 0)) * scale[i], 0), big = Math.min(195, (narrow ? across - 34 : across * 0.65) / total), low = narrow ? 262 : 337 - (195 - big) * 0.45, step = narrow ? 13 : 21.5 * Math.max(0.6, big / 195);
-    const hung = (l, left, size, base, tilt) => { const d = drawn[l], gap = -0.05 * size; return { left, x: left + d.tie * size, length: base - (d.up + d.above) * size - gap - world.top, size: d.square * size, cut: { gap, tilt: tilt * Math.PI / 180, left: d.tie * size, right: (d.wide - d.tie) * size, tall: (d.tall + d.above) * size } }; };
+    const { across, narrow } = m, scale = [1, 0.82, 0.85, 0.865, 0.825, 0.855], lean = [-5, 4, -4, 5, -5, 5], word = [...'Quitsy'], apart = -0.005;
+    const total = word.reduce((a, l, i) => a + (drawn[l].wide + (i < 5 ? apart : 0)) * scale[i], 0), big = Math.min(215, (narrow ? across - 34 : across * 0.64) / total), low = narrow ? 262 : 337 - (195 - big) * 0.45, step = narrow ? 13 : 21.5 * Math.max(0.6, big / 195);
+    const hung = (l, left, size, base, tilt) => { const d = drawn[l], gap = -0.115 * size; return { left, x: left + d.tie * size, length: base - (d.up + d.above) * size - gap - world.top, size: d.square * size, cut: { gap, tilt: tilt * Math.PI / 180, left: d.tie * size, right: (d.wide - d.tie) * size, tall: (d.tall + d.above) * size } }; };
     let x = narrow ? (across - total * big) / 2 : Math.max(24, across * 0.051);
     spots = word.map((l, i) => { const s = hung(l, x, scale[i] * big, low - step * i, lean[i]); x += (drawn[l].wide + apart) * scale[i] * big; return s; });
     spots.B = hung('B', spots[2].left - (apart * 0.9 + drawn.B.wide) * big, big, low - step * 0.8, -4);
@@ -115,7 +118,7 @@ async function start() {
   }
   function tell(text) { notice = text; write(); clearTimeout(tell.later); tell.later = setTimeout(() => { notice = null; write(); }, 3400); }
   function select(id) { const other = id !== selected; selected = id; chosen = true; notice = null; demo.pick(id); write(other); }
-  function foot() { uptime.replaceChildren(...(here.length < mine.length ? [make('button', { type: 'button', textContent: 'Open them all again', onclick: () => { here = [...mine]; leaving.clear(); chosen = false; notice = null; hangApps(); foot(); } })] : ['Mac on for 104 days'])); }
+  function foot() { uptime.replaceChildren(...(here.length < mine.length ? [make('button', { type: 'button', textContent: 'Open them all again', onclick: () => { here = [...mine]; leaving.clear(); chosen = false; notice = null; hangApps(); foot(); } })] : ['Demo · Mac on for 104 days'])); }
   quit.onclick = async () => {
     const a = here.find(a => a.id === selected); if (!a || leaving.has(a.id)) return;
     leaving.add(a.id); demo.send(a.id);
@@ -188,7 +191,7 @@ async function start() {
 
   // MARK: The clock
   const stages = [letters, demo, alone], best = Math.min(devicePixelRatio || 1, 2); let quality = 1;
-  function size() { for (const s of stages) { const r = s.canvas.getBoundingClientRect(), k = Math.min(best * quality, Math.sqrt(5.6e6 / Math.max(1, r.width * r.height))), w = Math.round(r.width * k), h = Math.round(r.height * k); if (s.canvas.width !== w || s.canvas.height !== h) { s.canvas.width = w; s.canvas.height = h; s.dirty = true; } } }
+  function size() { for (const s of stages) { const r = s.canvas.getBoundingClientRect(), k = Math.min(best * quality, Math.sqrt(1.1e7 / Math.max(1, r.width * r.height))), w = Math.round(r.width * k), h = Math.round(r.height * k); if (s.canvas.width !== w || s.canvas.height !== h) { s.canvas.width = w; s.canvas.height = h; s.dirty = true; } } }
   function lay() {
     fit(hero, letters, layLetters); layDemo(); frame.style.setProperty('--u', demo.k + 'px'); fit(bitsy, alone, layBitsy); size(); write();
   }
@@ -199,12 +202,16 @@ async function start() {
   for (const s of stages) { s.advance(1 / 60); s.render(1 / 60); }
   root.classList.add('ready');
 
-  let late = 0, frames = 0, last = 0;
+  let late = 0, frames = 0, last = 0, tries = 0; const since = performance.now();
   function tick(time) {
     requestAnimationFrame(tick);
     const passed = (time - last) / 1000; last = time;
-    // A slow graphics chip gets fewer pixels to fill.
-    if (passed < 0.2) { late += (passed - late) * 0.04; if (++frames > 100 && late > 0.027 && quality > 0.45) { quality *= 0.78; frames = 0; size(); } }
+    // A slow graphics chip gets fewer pixels to fill, and more again when it has time.
+    if (passed < 0.2 && time - since > 2500) {
+      late += (passed - late) * 0.04; frames++;
+      if (frames > 100 && late > 0.027 && quality > 0.45) { quality *= 0.78; frames = 0; size(); }
+      else if (frames > 300 && late < 0.0185 && quality < 1 && tries < 2) { quality = Math.min(1, quality / 0.78); tries++; frames = 0; size(); }
+    }
     for (const s of stages) {
       if (!s.visible) continue;
       // Quick movement gets every frame. Breathing needs far fewer.
@@ -217,7 +224,7 @@ async function start() {
   requestAnimationFrame(tick);
 
   if (!calm) (async () => { await wait(3400); while (scrollY > innerHeight * 0.5 || document.hidden) await wait(700); if (!touched) bite(...shown.filter(s => 'Qu'.includes(s.l))); })();
-  window.quitsy = { letters, demo, alone, painter, stages, lay };
+  window.quitsy = { letters, demo, alone, painter, stages, lay, get quality() { return quality; } };
 }
 
 // MARK: After the click on Download

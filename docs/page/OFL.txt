@@ -1,4 +1,4 @@
-cherry.woff2, seven letters of Cherry Bomb One:
+letter-*.webp and Tools/cherry.woff2, seven letters of Cherry Bomb One:
 Copyright 2019 The Cherry Bomb Project Authors (https://github.com/satsuyako/CherryBomb)
 
 nunito.woff2, a part of Nunito:

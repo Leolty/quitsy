@@ -13,13 +13,13 @@
 
 <p align="center"><a href="https://github.com/Leolty/quitsy/releases/latest/download/Quitsy.dmg"><img src="docs/pictures/download.png" width="256" alt="Download for Mac"></a></p>
 
-<p align="center"><a href="https://leoii22.com/quitsy/"><b>Try it in your browser</b></a> · macOS 14 or later · Apple silicon and Intel · free</p>
+<p align="center"><a href="https://leoii22.com/quitsy/"><b>Play with the demo</b></a> · macOS 14 or later · Apple silicon and Intel · free</p>
 
 <p align="center">
   <a href="https://github.com/Leolty/quitsy/releases/latest"><img src="https://img.shields.io/github/v/release/Leolty/quitsy?sort=semver&label=release&style=flat-square&labelColor=3b2a1e&color=7f8f80" alt="Latest release"></a>
   <a href="https://github.com/Leolty/quitsy/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/Leolty/quitsy/test.yml?branch=main&label=tests&style=flat-square&labelColor=3b2a1e" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7f8f80?style=flat-square&labelColor=3b2a1e" alt="MIT License"></a>
-  <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/built_by-Claude_Code_%C2%B7_Opus_5.6-7f8f80?style=flat-square&labelColor=3b2a1e&logo=claude&logoColor=white" alt="Built by Claude Code, Opus 5.6"></a>
+  <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/built_by-Claude_Code_%2B_GPT--6.3_Astra-7f8f80?style=flat-square&labelColor=3b2a1e&logo=claude&logoColor=white" alt="Built by Claude Code and GPT-6.3 Astra"></a>
 </p>
 
 ## Why I made this
@@ -36,12 +36,8 @@ The Dock doesn’t help. It gives the same little dot to the app you opened ten 
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/pictures/point.webp" width="400" alt=""><br><b>Point</b><br>a thread sways, and the spider looks where you look</td>
-    <td align="center" width="50%"><img src="docs/pictures/choose.webp" width="400" alt=""><br><b>Click</b><br>a tug, and a gleam runs up the silk</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/pictures/quit.webp" width="400" alt=""><br><b>Quit</b><br>it leaps up, holds on and bites through</td>
-    <td align="center"><img src="docs/pictures/sort.webp" width="400" alt=""><br><b>Ask something else</b><br>time open, last used, memory or CPU</td>
+    <td align="center" width="50%"><img src="docs/pictures/quit.webp" width="400" alt=""><br><b>Quit</b><br>it leaps up, holds on and bites through</td>
+    <td align="center" width="50%"><img src="docs/pictures/sort.webp" width="400" alt=""><br><b>Ask something else</b><br>time open, last used, memory or CPU</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/pictures/dust.webp" width="400" alt=""><br><b>Forget one for two weeks</b><br>it gathers dust and silk</td>
@@ -67,8 +63,6 @@ There is only ever one spider, and it doesn’t stand for any of your apps. It�
 </table>
 
 There are ten coats. Bitsy wears the brown one, and each restart brings a different one. Or pick your favourite, and keep it a baby for ever if you like.
-
-<p align="center"><img src="docs/pictures/coats.webp" width="420" alt="The same spider in ten coats, one after another: brown, rust, honey, cream, cocoa, silver, ink, snow, oat and straw."></p>
 
 ## Make it yours
 
@@ -149,12 +143,12 @@ No video, no sprites, no game engine. Everything you see move is worked out and 
 | `Inventory`, `Visits`, `Usage`, `Recall`, `Kin` | What’s open, since when, last used when, and how much it takes. |
 | `Home`, `App`, `SettingsWindow` | The window and everything around it. |
 
-The [web page](https://leoii22.com/quitsy/) has the same wall and the same spider, written again for the browser with WebGL. It’s in [`docs`](docs), without a framework or a build step. The wall itself is a picture that [`Tools/wall.cpp`](Tools/wall.cpp) works out ray by ray. The films on this page are recordings of the app’s real window, with example apps on the wall. The banner is filmed from the web page, and Bitsy’s portraits are drawn by the app’s own renderer. [`scripts/pictures.sh`](scripts/pictures.sh) makes them all.
+The [web page](https://leoii22.com/quitsy/) has a demo of the wall with made-up apps, and the same spider, written again for the browser with WebGL. It’s in [`docs`](docs), without a framework or a build step. The wall itself is a picture that [`Tools/wall.cpp`](Tools/wall.cpp) works out ray by ray. The films on this page are recordings of the app’s real window, with example apps on the wall. The banner is filmed from the web page, and Bitsy’s portraits are drawn by the app’s own renderer. [`scripts/pictures.sh`](scripts/pictures.sh) makes them all.
 
 [Motivation](docs/Motivation.md) explains who this is for and why there’s a spider in it. Bug reports, ideas and new coats are welcome: [Contributing](CONTRIBUTING.md) has the details, and the [changelog](CHANGELOG.md) lists what’s new.
 
 ## Credits
 
-Designed and written by [Claude Code](https://claude.com/claude-code) (Opus 5.6), directed by [Leolty](https://github.com/Leolty). [MIT License](LICENSE).
+Designed and written together by [Claude Code](https://claude.com/claude-code) (Opus 5.6) and GPT-6.3 Astra, directed by [Leolty](https://github.com/Leolty). [MIT License](LICENSE).
 
 The app icons in the pictures belong to Apple. The letters of the name are set in [Cherry Bomb One](https://fonts.google.com/specimen/Cherry+Bomb+One), and the web page in [Nunito](https://fonts.google.com/specimen/Nunito), both under the [Open Font License](docs/page/OFL.txt).

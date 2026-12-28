@@ -139,7 +139,9 @@ void main(){
     lid*=1.-.72*ss(.8,1.,b.lag.w)*exp(-sq((u.y+.073-.29*u.x*u.x)/.05))*ss(.95,.7,abs(u.x));
     o=vec4(mix(g,lid,ss(-.02,.02,w)),1);return;
   }
-  o=vec4(film(tint*(.50+.30*dot(n,f.key.xyz)*key)*(.45+.55*ao)*f.tint.xyz*f.tint.w*.86),1);
+  // The belly is bare where it nearly touches the wood, and in its own shadow.
+  float belly=1.-.8*f.gaze.w*ss(-.3,-.85,n.y);
+  o=vec4(film(tint*(.50+.30*dot(n,f.key.xyz)*key)*(.45+.55*ao)*belly*f.tint.xyz*f.tint.w*.86),1);
 }`],
 
   // The wall, with pencil marks on the plaster. shot: which part of the picture.
@@ -200,7 +202,7 @@ void main(){
     rgb=mix(rgb,vec3(dot(rgb,vec3(.3,.59,.11)))*.88+vec3(.115,.108,.095),dust*.62);
     float n=hash(floor(uv*size*2.)),top=ss(.34,.02,uv.y+.05*sin(uv.x*9.+vm.z))*dust,t=vt.y,band=(uv.x*.8+uv.y*.6-.72+t*1.7)/.17;
     rgb=mix(rgb,vec3(.80,.765,.70),top*(.50+.22*n));rgb*=1.-.30*abs(t)+.16*t;
-    rgb+=.30*exp(-band*band)*sat(abs(t)*2.2)*(1.-.8*dust);rgb*=1.04-.10*uv.y;
+    rgb+=(vm.x<0. ? 0.:.30)*exp(-band*band)*sat(abs(t)*2.2)*(1.-.8*dust);rgb*=1.04-.10*uv.y;
   }
   if(hour==1)rgb*=vec3(1.02,.95,.87);
   if(hour==2)rgb*=mix(vec3(.76,.79,.93),vec3(1.,.90,.80),ss(.25,.85,pt.x/r.view.x));

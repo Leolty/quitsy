@@ -11,7 +11,6 @@ import simd
         out=URL(fileURLWithPath:CommandLine.arguments[2])
         try? FileManager.default.createDirectory(at:out,withIntermediateDirectories:true)
         switch what {
-        case "coats":coats()
         case "ages":ages()
         case "disk":disk()
         case "download":download()
@@ -44,16 +43,6 @@ import simd
     }
 
     // MARK: Who lives here
-    static func coats(){
-        var n=0
-        for c in [9,0,1,2,3,4,5,6,7,8] {
-            let s=Stage(hour:.window,growth:Growth(days:60),coat:c)!;s.mark([])
-            for _ in 0..<40 {s.advance(1/60)}
-            let f=Film(s,CGRect(x:440,y:296,width:320,height:184));f.n=n
-            s.pointer(NSPoint(x:560,y:300),over:nil);f.roll(0.5);s.pointer(NSPoint(x:690,y:230),over:nil);f.roll(0.6);n=f.n
-        }
-        try! Array(repeating:"40",count:n).joined(separator:"\n").write(to:out.appendingPathComponent("times.txt"),atomically:true,encoding:.utf8)
-    }
     static func ages(){
         for (i,d) in [0.0,14,45,210].enumerated() {
             let s=Stage(hour:.window,growth:Growth(days:d),coat:Markings.bitsy)!;s.mark([])

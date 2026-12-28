@@ -276,7 +276,7 @@ export class Stage {
       const turned = cos(c.twist), ca = cos(c.lean), sa = sin(c.lean), mid = c.center, on = (x, y) => { const u = x * w * turned, v = y * w; return [mid[0] + u * ca - v * sa, mid[1] + u * sa + v * ca]; };
       const size = w * (1 + 0.07 * c.heat + c.pop.x), clip = whole ? 0 : world.floor + 2;
       (c.cutout ? cuts : casts).push(...mid, 0, size, c.lean, c.twist, old, 1, 0, 0, c.slot, clip);
-      for (let s = 4; s >= 0; s--) cards.push(...mid, z, size, c.lean, c.twist, old, 1, s, c.heat, c.slot, clip);
+      for (let s = c.cutout ? 0 : 4; s >= 0; s--) cards.push(...mid, z, size, c.lean, c.twist, old, 1, c.cutout ? -0.001 : s, c.heat, c.slot, clip);
       if (c.pluck >= 0 && whole) {
         // The gleam that runs up from it when it is chosen.
         const u = c.pluck / 0.46, l = c.length.x, m = l * (1 - u), half = min(34, 8 + l * 0.3), a = max(0, m - half), b = min(l, m + half);
