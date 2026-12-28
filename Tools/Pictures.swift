@@ -1,8 +1,8 @@
 import AppKit
 import simd
 
-// Draws the pictures in the README and the background of the disk image, with
-// the same wall, silk and spider as the app. scripts/pictures.sh runs it.
+// Draws Bitsy's portraits in the README and the background of the disk image,
+// with the same wall and spider as the app. scripts/pictures.sh runs it.
 @main @MainActor struct Pictures {
     static var out=URL(fileURLWithPath:".")
     static func main(){
@@ -11,14 +11,6 @@ import simd
         out=URL(fileURLWithPath:CommandLine.arguments[2])
         try? FileManager.default.createDirectory(at:out,withIntermediateDirectories:true)
         switch what {
-        case "banner":banner(.window)
-        case "banner-dark":banner(.lamp)
-        case "point":point()
-        case "choose":choose()
-        case "quit":quit()
-        case "sort":sort()
-        case "dust":dust()
-        case "restart":restart()
         case "coats":coats()
         case "ages":ages()
         case "disk":disk()
@@ -49,103 +41,6 @@ import simd
                 n+=1
             }
         }
-        @MainActor func until(_ limit:Double=6,_ done:()->Bool){var t=0.0;while !done() && t<limit {roll(0.04);t+=0.04}}
-    }
-
-    // The example wall, as the app hangs it.
-    static func wall(_ hour:Hour = .window,days:Double=104.2,coat:Int=Markings.bitsy,opening:Bool=true)->(Stage,[Tile]){
-        let s=Stage(hour:hour,growth:Growth(days:days),coat:coat)!
-        let rows=hang(s,.open)
-        if opening {for _ in 0..<900 {s.advance(1/60)}}
-        return (s,rows)
-    }
-    @discardableResult static func hang(_ s:Stage,_ order:Order,without:Set<Int>=[],fresh:Bool=false)->[Tile]{
-        let rows=order.sorted(Example.picture(fresh:fresh).apps.filter{!without.contains($0.id)}),span=order.span(rows)
-        let shares=rows.map{Rack.share(order.score($0),span)}
-        s.mark(order.marks(span),beside:Rack.spots(shares))
-        s.hang(zip(rows,shares).map{a,k in Hang(id:a.id,key:a.key,share:k,dust:a.dust,image:{Home.trimmed(Example.icon(a.name))})})
-        return rows
-    }
-    static func middle(_ s:Stage,_ id:Int)->NSPoint{let c=s.cord(id)!;return NSPoint(x:Double(c.place),y:Double(Cord.top+c.reach+8+c.wide/2))}
-    static func glide(_ a:NSPoint,_ b:NSPoint,_ t:Double)->NSPoint{let k=ease(t);return NSPoint(x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k)}
-
-    // MARK: The name
-    static let tints:[(Int,Int)]=[(0x6fcf86,0x3da35c),(0x78b9ec,0x3f85c9),(0xf6c667,0xe39a34),(0xf08a6e,0xd3553f),(0x9c8fe0,0x6b5cc0),(0x67c7bd,0x35968d),(0xc9936b,0x8a5a3c)]
-    static func letter(_ c:Character,_ n:Int)->CGImage{
-        let side=256
-        let i=NSImage(size:NSSize(width:side,height:side),flipped:false){r in
-            let shape=NSBezierPath(roundedRect:r.insetBy(dx:2,dy:2),xRadius:58,yRadius:58)
-            NSGradient(starting:NSColor(hex:tints[n].0),ending:NSColor(hex:tints[n].1))!.draw(in:shape,angle:-90)
-            let soft=NSShadow();soft.shadowColor=NSColor(white:0,alpha:0.22);soft.shadowBlurRadius=8;soft.shadowOffset=NSSize(width:0,height:-5)
-            let text=NSAttributedString(string:String(c),attributes:[.font:NSFont.rounded(188,.heavy),.foregroundColor:NSColor.white,.shadow:soft])
-            let z=text.size();text.draw(at:NSPoint(x:128-z.width/2,y:128-z.height/2+3))
-            return true
-        }
-        return i.cgImage(forProposedRect:nil,context:nil,hints:nil)!
-    }
-    // Quitsy, then Bitsy, then Quitsy again. It ends as it begins.
-    static func banner(_ hour:Hour){
-        let name=Array("QUITSYB"),s=Stage(hour:hour,growth:Growth(days:104),coat:Markings.bitsy)!
-        s.mark([])
-        var up=(0..<6).map{(letter:$0,spot:$0,id:$0)}
-        func spell(){
-            s.hang(up.map{u in Hang(id:u.id,key:"letter\(u.letter)",share:0.5,dust:0,image:{letter(name[u.letter],u.letter)})})
-            for u in up {
-                guard let c=s.cord(u.id) else{continue}
-                c.place=58+Float(u.spot)*83;c.wide=71;c.reach=Float([190,176,155,140,119,105][u.spot])
-                if c.x.x != c.place && c.length.x<8 {c.x=Spring(c.place)}
-            }
-        }
-        spell();for _ in 0..<1060 {s.advance(1/60)}
-        let f=Film(s,CGRect(x:0,y:0,width:760,height:486))
-        func bite(_ ids:[Int]){
-            for id in ids {s.pick(id);f.roll(0.12)}
-            f.roll(0.4);s.pointer(nil,over:nil);for id in ids {s.send(id)};f.roll(0.2);for id in ids {s.release(id)}
-            f.until(9){ids.allSatisfy{s.cord($0)==nil}};up.removeAll{ids.contains($0.id)};s.chosen=nil
-        }
-        f.roll(0.9);bite([0,1]);f.until{s.resident.act == .still};f.roll(0.4)
-        up.append((6,1,10));spell();f.roll(2.5)
-        bite([10]);f.until{s.resident.act == .still};f.roll(0.3)
-        up.append((0,0,20));spell();f.roll(0.2);up.append((1,1,21));spell();f.roll(2.0)
-    }
-
-    // MARK: What it does
-    static let whole=CGRect(x:0,y:0,width:760,height:476)
-    static func point(){
-        let (s,rows)=wall(),f=Film(s,whole)
-        let stops=[rows[15],rows[8],rows[4],rows[1]].map{middle(s,$0.id)}
-        var at=NSPoint(x:600,y:330)
-        f.roll(0.5)
-        for p in stops {f.roll(0.65){t in let q=glide(at,p,t);s.pointer(q,over:s.at(q))};at=p;f.roll(0.35)}
-        let away=NSPoint(x:560,y:300);f.roll(0.6){t in let q=glide(at,away,t);s.pointer(q,over:s.at(q))}
-        s.pointer(nil,over:nil);f.roll(0.7)
-    }
-    static func choose(){
-        let (s,rows)=wall(),f=Film(s,CGRect(x:0,y:30,width:440,height:276),scale:3)
-        for i in [3,5,1] {let p=middle(s,rows[i].id);s.pointer(p,over:rows[i].id);f.roll(0.4);s.pick(rows[i].id);f.roll(1.0)}
-        s.pointer(nil,over:nil);f.roll(0.3)
-    }
-    static func quit(){
-        let (s,rows)=wall(.sun),f=Film(s,whole),id=rows[3].id
-        f.roll(0.4);s.pick(id);f.roll(0.5);s.send(id);f.roll(0.2);s.release(id)
-        f.until{s.cord(id)==nil};hang(s,.open,without:[id]);f.until{s.resident.act == .still};f.roll(1.2)
-    }
-    static func sort(){
-        let (s,_)=wall(),f=Film(s,whole)
-        for o in [Order.open,.last,.memory,.open] {hang(s,o);f.roll(o == .open ? 1.2:1.9)}
-    }
-    static func dust(){
-        let s=Stage(hour:.window,growth:Growth(days:104),coat:Markings.bitsy)!
-        hang(s,.last);for _ in 0..<900 {s.advance(1/60)}
-        let f=Film(s,CGRect(x:0,y:30,width:440,height:276),scale:3)
-        f.roll(0.2);for c in s.cords {c.push(P(60,0))};f.roll(3.2)
-    }
-    static func restart(){
-        let s=Stage(hour:.lamp,growth:Growth(0),coat:1)!
-        hang(s,.open,fresh:true);for _ in 0..<600 {s.advance(1/60)}
-        s.resident.arrive()
-        let f=Film(s,whole)
-        f.roll(5.2)
     }
 
     // MARK: Who lives here
@@ -154,9 +49,10 @@ import simd
         for c in [9,0,1,2,3,4,5,6,7,8] {
             let s=Stage(hour:.window,growth:Growth(days:60),coat:c)!;s.mark([])
             for _ in 0..<40 {s.advance(1/60)}
-            let f=Film(s,CGRect(x:440,y:296,width:320,height:184),scale:3);f.n=n
+            let f=Film(s,CGRect(x:440,y:296,width:320,height:184));f.n=n
             s.pointer(NSPoint(x:560,y:300),over:nil);f.roll(0.5);s.pointer(NSPoint(x:690,y:230),over:nil);f.roll(0.6);n=f.n
         }
+        try! Array(repeating:"40",count:n).joined(separator:"\n").write(to:out.appendingPathComponent("times.txt"),atomically:true,encoding:.utf8)
     }
     static func ages(){
         for (i,d) in [0.0,14,45,210].enumerated() {

@@ -129,30 +129,7 @@ extension Quitsy {
             home!.point(Point(x:CGFloat(c.place),y:CGFloat(c.center.y)));await wait(500);home!.select(home!.rows[7].id)
             for i in 0..<8 {await wait(60);snap("pick-\(i)")}
             hide()
-        case "film":
-            // Everything as it happens in the real window, 25 pictures a second.
-            show(sample:Example.picture(),hour:.window);await wait(9000)
-            let from=CACurrentMediaTime()
-            final class Reel {var shots=[(Double,CGImage)](),rolling=true}
-            let reel=Reel()
-            let camera=Task {@MainActor in
-                var n=0.0
-                while reel.rolling {
-                    if let cg=shoot(.null,8,UInt32(window!.windowNumber),1|16)?.takeRetainedValue() {reel.shots.append((CACurrentMediaTime()-from,cg))}
-                    n+=1;let left=from+n/25-CACurrentMediaTime();if left>0 {await wait(UInt64(left*1000))}else{await Task.yield()}
-                }
-            }
-            func glide(_ a:Point,_ b:Point,_ s:Double)async{
-                let t=CACurrentMediaTime()
-                while CACurrentMediaTime()-t<s {let u=CGFloat((CACurrentMediaTime()-t)/s),k=u*u*(3-2*u);home!.point(Point(x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k));await wait(8)}
-            }
-            func at(_ i:Int)->Point{let c=home!.stage!.cord(home!.rows[i].id)!;return Point(x:CGFloat(c.center.x),y:CGFloat(c.center.y))}
-            await wait(500);await glide(Point(x:560,y:330),at(12),0.9);await glide(at(12),at(5),0.8);await glide(at(5),at(3),0.8);await wait(450)
-            home!.select(home!.rows[3].id);await glide(at(3),Point(x:250,y:497),0.6);await wait(200)
-            home!.askQuit();await until{home!.stage!.resident.act == .cling};await until{home!.stage!.resident.act == .still};await wait(1300)
-            reel.rolling=false;await camera.value;let end=CACurrentMediaTime()-from;hide()
-            print("pictures",reel.shots.count,"in",end,"longest gap",zip(reel.shots,reel.shots.dropFirst()).map{$1.0-$0.0}.max() ?? 0)
-            for (i,f) in reel.shots.enumerated() {try? NSBitmapImageRep(cgImage:f.1).representation(using:.png,properties:[:])?.write(to:folder.appendingPathComponent(String(format:"film-%03d.png",i)))}
+        case let film where film.hasPrefix("film"):await self.film(film)
         case "mine":
             recall();await until{!recalled.isEmpty};show();await wait(4500);snap("mine");sortBy(.last);await wait(5000);snap("mine-last");hide()
         case "real":

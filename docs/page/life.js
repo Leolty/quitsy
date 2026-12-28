@@ -18,7 +18,7 @@ export class Cord {
   constructor(world, id, x, length, size, dropping) {
     Object.assign(this, { world, id, place: x, reach: length, wide: size, x: new Spring(x), length: new Spring(dropping ? 6 : length), size: new Spring(size), pop: new Spring(0) });
     Object.assign(this, { angle: 0, spin: 0, twist: 0, whirl: 0, steady: false, pluck: -1, dust: 0, delay: 0, cut: null, since: 0, loose: 0, held: false, calm: 0, lively: 1, brisk: 0, quiet: 0, faced: 0, resting: false, heat: 0 });
-    this.phase = ((id * 61) % 97) / 9.7;
+    this.phase = ((id * 61) % 97) / 9.7; this.gap = 8; this.tilt = 0;
     this.base = x; this.rest = [0, 0]; this.fall = [0, 0]; this.drop = [0, 0];
     const l = dropping ? 6 : length;
     this.q = Array.from({ length: N }, (_, i) => [0, l * i / last]); this.old = this.q.map(p => [...p]);
@@ -27,7 +27,8 @@ export class Cord {
   point(i) { return [this.q[i][0] + this.base, this.q[i][1] + this.world.top]; }
   get end() { return this.cut === null ? this.point(last) : this.fall; }
   get wideNow() { return max(1, this.size.x); }
-  get center() { const d = this.wideNow / 2 + 8, e = this.end; return [e[0] - sin(this.angle) * d, e[1] + cos(this.angle) * d]; }
+  get lean() { return this.angle + this.tilt; }
+  get center() { const d = this.wideNow / 2 + this.gap, e = this.end, a = this.lean; return [e[0] - sin(a) * d, e[1] + cos(a) * d]; }
   get gone() { return this.cut !== null && this.since > 1.2 && this.loose > 1.2; }
   get fallen() { return this.cut !== null && this.center[1] - this.wideNow > this.world.floor + 30; }
   stir() { this.quiet = 0; this.resting = false; }

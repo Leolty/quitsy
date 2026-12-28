@@ -78,7 +78,7 @@ export class Painter {
   list(name, data, width) {
     if (!data.length) return;
     const { gl } = this, per = width / 4, at = this.use(name);
-    if (name === 'icon') gl.uniform1i(at.art, 3);
+    if (name === 'icon' || name === 'cast') gl.uniform1i(at.art, 3);
     gl.bindVertexArray(this.listed); gl.bindBuffer(gl.ARRAY_BUFFER, this.lists); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STREAM_DRAW);
     for (let i = 0; i < 4; i++) { if (i < per) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, width * 4, i * 16); gl.vertexAttribDivisor(i, 1); } else gl.disableVertexAttribArray(i); }
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, data.length / width);
@@ -106,7 +106,10 @@ export class Stage {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
   }
   // MARK: What hangs here
-  /** `list`: `{id, art, x, length, size, dust}`, where `art` is a canvas. */
+  /**
+   * `list`: `{id, art, x, length, size, dust}`, where `art` is a canvas.
+   * With a `cut`, the art has a shape of its own: `{gap, tilt, left, right, tall}`.
+   */
   hang(list, opening) {
     const { painter: { gl } } = this; let painted = false;
     list.forEach((h, i) => {
@@ -119,7 +122,7 @@ export class Stage {
         c = new Cord(this.world, h.id, h.x, h.length, h.size, !this.calm); c.slot = n; if (opening) c.delay = 0.05 + 0.03 * i;
         this.cords.push(c);
       }
-      c.place = h.x; c.reach = h.length; c.wide = h.size; c.dust = h.dust ?? 0;
+      c.place = h.x; c.reach = h.length; c.wide = h.size; c.dust = h.dust ?? 0; if (h.cut) { c.cutout = h.cut; c.gap = h.cut.gap; c.tilt = h.cut.tilt; }
       if (this.calm) { c.x = new Spring(h.x); c.length = new Spring(h.length); c.size = new Spring(h.size); }
     });
     if (painted) gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
@@ -147,8 +150,10 @@ export class Stage {
   at([x, y]) {
     const here = this.cords.filter(c => c.cut === null), { top } = this.world; let best = null;
     if (y < top) return null;
-    for (const c of here) { const d = abs(x - c.place), icon = top + c.reach + 4; if (y < icon + c.wide + 14 && d < (y > icon ? c.wide / 2 + 4 : min(9, c.wide / 2)) && (!best || d < abs(x - best.place))) best = c; }
-    best ??= here.find(c => { const m = c.center, r = c.wideNow / 2; return abs(x - m[0]) < r && abs(y - m[1]) < r; });
+    const cut = here.find(({ cutout: s, x: { x: m }, reach }) => s && x > m - s.left && x < m + s.right && y > top + reach - 6 && y < top + reach + s.tall + 6);
+    if (cut) return cut.id;
+    for (const c of here) { if (c.cutout) { if (abs(x - c.place) < 9 && y < top + c.reach) best ??= c; continue; } const d = abs(x - c.place), icon = top + c.reach + 4; if (y < icon + c.wide + 14 && d < (y > icon ? c.wide / 2 + 4 : min(9, c.wide / 2)) && (!best || d < abs(x - best.place))) best = c; }
+    best ??= here.find(c => { if (c.cutout) return false; const m = c.center, r = c.wideNow / 2; return abs(x - m[0]) < r && abs(y - m[1]) < r; });
     return best ? best.id : null;
   }
   /** Pencil on plaster, like the marks beside a door that show how a child has grown. */
@@ -225,9 +230,9 @@ export class Stage {
     painter.bind(0, this.wall); painter.bind(1, this.marks ?? painter.blank); painter.bind(2, this.before ?? this.marks ?? painter.blank); gl.uniform1i(at.wall, 0); gl.uniform1i(at.now, 1); gl.uniform1i(at.old, 2);
     gl.bindVertexArray(painter.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const { shade, behind, front, cards, casts } = this.threads();
+    const { shade, behind, front, cards, casts, cuts } = this.threads();
     painter.bind(3, this.art, gl.TEXTURE_2D_ARRAY);
-    painter.list('shade', casts, 12); painter.list('silk', shade, 16);
+    painter.list('shade', casts, 12); painter.list('cast', cuts, 12); painter.list('silk', shade, 16);
     if (!out) {
       const high = spider.altitude / now.scale, k = spider.size;
       const dim = (box, rise, ground) => { const at = painter.use('under'); gl.uniform4f(at.box, ...box); gl.uniform4f(at.rise, ...rise); gl.uniform1f(at.ground, ground); gl.bindVertexArray(painter.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
@@ -249,7 +254,7 @@ export class Stage {
     paper2d.drawImage(painter.canvas, 0, painter.canvas.height - h, w, h, 0, 0, w, h);
   }
   threads() {
-    const { spider, world } = this, shade = [], behind = [], front = [], cards = [], casts = [];
+    const { spider, world } = this, shade = [], behind = [], front = [], cards = [], casts = [], cuts = [];
     const silk = (to, pts, z, width, alpha, phase, { from = 0, kind = 0, taper = 1 } = {}) => {
       const n = pts.length, way = i => { const a = pts[max(0, i - 1)], b = pts[min(n - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], l = hypot(x, y); return l < 1e-4 ? [0, 1] : [x / l, y / l]; };
       for (let i = 0, s = from; i < n - 1; i++) {
@@ -259,7 +264,7 @@ export class Stage {
     };
     const curve = (a, m, b, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [a[0] * u * u + m[0] * 2 * t * u + b[0] * t * t, a[1] * u * u + m[1] * 2 * t * u + b[1] * t * t]; });
     this.cords.forEach((c, order) => {
-      const old = c.dust, w = c.wideNow, z = order % 2 ? 5 : 0, k = max(1, w / 60), thick = (3 + old * 2.4 + 0.9 * c.heat) * k ** 0.5, alpha = 0.92 + 0.08 * c.heat, whole = c.cut === null, fade = whole ? 1 : max(0, 1 - c.loose / 1.1);
+      const old = c.dust, w = c.wideNow, z = order % 2 ? 5 : 0, k = c.cutout ? 1.25 : max(1, w / 60), thick = (3 + old * 2.4 + 0.9 * c.heat) * k ** 0.5, alpha = 0.92 + 0.08 * c.heat, whole = c.cut === null, fade = whole ? 1 : max(0, 1 - c.loose / 1.1);
       const line = Array.from({ length: (c.cut ?? 12) + 1 }, (_, i) => c.point(i));
       if (line.at(-1)[1] - world.top > 1) {
         silk(shade, line.map(p => [p[0] + 6.5, p[1] + 4.5]), -20, 1.9 + old, 0.20 * fade, 0, { kind: 1 }); silk(behind, line, z, thick, alpha * fade, c.phase);
@@ -268,16 +273,16 @@ export class Stage {
       }
       if (c.fallen) return;
       if (!whole) silk(behind, [0, 1, 2, 3, 4].map(n => [c.end[0] + sin(n * 0.9 + c.since * 9 + c.phase) * n * 1.6, c.end[1] - n * max(3, c.length.x * 0.018) * min(6, 12 - c.cut)]), z, 3, 0.7, c.phase, { taper: 0.2 });
-      const turned = cos(c.twist), ca = cos(c.angle), sa = sin(c.angle), mid = c.center, on = (x, y) => { const u = x * w * turned, v = y * w; return [mid[0] + u * ca - v * sa, mid[1] + u * sa + v * ca]; };
+      const turned = cos(c.twist), ca = cos(c.lean), sa = sin(c.lean), mid = c.center, on = (x, y) => { const u = x * w * turned, v = y * w; return [mid[0] + u * ca - v * sa, mid[1] + u * sa + v * ca]; };
       const size = w * (1 + 0.07 * c.heat + c.pop.x), clip = whole ? 0 : world.floor + 2;
-      casts.push(...mid, 0, size, c.angle, c.twist, old, 1, 0, 0, 0, clip);
-      for (let s = 4; s >= 0; s--) cards.push(...mid, z, size, c.angle, c.twist, old, 1, s, c.heat, c.slot, clip);
+      (c.cutout ? cuts : casts).push(...mid, 0, size, c.lean, c.twist, old, 1, 0, 0, c.slot, clip);
+      for (let s = 4; s >= 0; s--) cards.push(...mid, z, size, c.lean, c.twist, old, 1, s, c.heat, c.slot, clip);
       if (c.pluck >= 0 && whole) {
         // The gleam that runs up from it when it is chosen.
         const u = c.pluck / 0.46, l = c.length.x, m = l * (1 - u), half = min(34, 8 + l * 0.3), a = max(0, m - half), b = min(l, m + half);
         if (b - a > 2 && u < 1) silk(front, Array.from({ length: 11 }, (_, i) => c.at(a + (b - a) * i / 10)), z + 1, 9, sat(u * 8) * sat((1 - u) * 3), half, { from: a - m, kind: 2 });
       }
-      if (whole || mid[1] < world.floor - w) {
+      if (!c.cutout && (whole || mid[1] < world.floor - w)) {
         const e = c.end;
         [-0.40, -0.33, 0.31, 0.41].forEach((dx, i) => { const strong = i % 3 === 0, edge = on(dx, -0.488); silk(front, [...curve(e, [(e[0] + edge[0]) / 2 + dx * 2, (e[1] + edge[1]) / 2 - 0.4], edge, 5), on(dx * 1.09, -0.42)], z + 3.5, (strong ? 2.1 : 1.2) * k ** 0.5, strong ? 0.86 : 0.5, c.phase + i * 1.3, { taper: 0.75 }); });
         // Silk builds up on what nobody touches.
@@ -294,7 +299,7 @@ export class Stage {
       const k = spider.coming, b = spider.spinneret, top = [spider.home[0], world.top], end = spider.state === 'descend' ? [spider.center[0], b[1] - 10] : [spider.home[0] + 6 * (1 - k), world.top + (b[1] - world.top) * k];
       if (end[1] > world.top) silk(behind, curve(top, [(top[0] + end[0]) / 2 + 3 * (1 - k), (top[1] + end[1]) / 2], end, 14), 20, 2.6, min(1, k * 1.4), 4.1);
     }
-    return { shade, behind, front, cards, casts };
+    return { shade, behind, front, cards, casts, cuts };
   }
 }
 export { Growth };

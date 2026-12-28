@@ -21,7 +21,7 @@ try { painter = new Painter(touch ? 0.5 : 1); } catch (e) { root.classList.remov
 if (painter) start().catch(e => { root.classList.remove('live'); console.error(e); });
 
 async function start() {
-  await document.fonts.load('900 80px Nunito').catch(() => {});
+  await Promise.all([document.fonts.load('900 80px Nunito'), document.fonts.load('80px Cherry', 'QuitsyB')]).catch(() => {});
   const walls = {}, rooms = {};
   const wallOf = async (h, kind) => { const all = kind === 'wall' ? walls : rooms; return all[h] ??= load(`${kind}-${h}.webp`).then(i => painter.picture(i)); };
   const [wide, room] = await Promise.all([wallOf(hour, 'wall'), wallOf(hour, 'room')]);
@@ -47,11 +47,11 @@ async function start() {
   // The name. Q and U go, a B comes down, and it says who lives here.
   const world = { across: 900, down: depth, top: 27.5, floor: 375 }, hint = $('hint'), hero = $('hero'), bitsy = $('bitsy');
   if (touch) hint.textContent = 'Tap a letter.';
-  const letters = new Stage(painter, $('letters'), world, { wall: wide, hour, home: [700, 408], growth: grown, coat: BITSY, side: 256, most: 20 });
+  const letters = new Stage(painter, $('letters'), world, { wall: wide, hour, home: [700, 408], growth: grown, coat: BITSY, side: 640, most: 14 });
   letters.calm = calm;
-  const side = 256, drawn = Object.fromEntries([...'QUITSYB'].map(l => [l, letter(l, side)]));
-  let shown = [...'QUITSY'].map((l, i) => ({ l, spot: i, id: i })), ids = 20, touched = false, asBitsy = false, spots = [], turn = 0;
-  const spell = opening => letters.hang(shown.map(({ l, spot, id }) => ({ id, art: drawn[l], x: spots[spot].x, length: spots[spot].length, size: spots[spot].size })), opening);
+  const drawn = Object.fromEntries([...'QuitsyB'].map(l => [l, letter(l, 640)]));
+  let shown = [...'Quitsy'].map((l, i) => ({ l, spot: i, id: i })), ids = 20, touched = false, asBitsy = false, spots = [], turn = 0;
+  const spell = opening => letters.hang(shown.map(({ l, spot, id }) => ({ id, art: drawn[l].art, ...(l === 'B' ? spots.B : spots[spot]) })), opening);
   const say = text => { hint.classList.add('off'); clearTimeout(say.later); if (text) say.later = setTimeout(() => { hint.textContent = text; hint.classList.remove('off'); }, 450); };
   const put = (l, spot) => { if (!shown.some(s => s.spot === spot)) { shown.push({ l, spot, id: ids++ }); spell(); } };
   function bite(...which) { for (const s of which) { s.going = true; letters.pick(s.id); setTimeout(() => { letters.send(s.id); letters.release(s.id); }, 260); } }
@@ -60,18 +60,23 @@ async function start() {
     shown = shown.filter(o => o !== s);
     const gone = l => !shown.some(o => o.l === l), mine = ++turn;
     await wait(700);
-    if (s.l === 'B') { asBitsy = false; put('Q', 0); await wait(160); put('U', 1); say(touched ? 'Any letter will do.' : touch ? 'Tap a letter.' : 'Click a letter.'); return; }
-    if ('QU'.includes(s.l)) {
-      if (!gone('Q') || !gone('U') || asBitsy) return;
+    if (s.l === 'B') { asBitsy = false; put('Q', 0); await wait(160); put('u', 1); say(touched ? 'Any letter will do.' : touch ? 'Tap a letter.' : 'Click a letter.'); return; }
+    if ('Qu'.includes(s.l)) {
+      if (!gone('Q') || !gone('u') || asBitsy) return;
       asBitsy = true; await wait(500); put('B', 1); say('Quitsy is the app. Bitsy is the spider.');
       await wait(7500); const b = shown.find(o => o.l === 'B' && !o.going); if (b && mine === turn) bite(b); return;
     }
     await wait(500); put(s.l, s.spot);
   };
-  const press = id => { const s = shown.find(o => o.id === id); if (!s || s.going) return; if ('QU'.includes(s.l)) bite(...shown.filter(o => 'QU'.includes(o.l) && !o.going)); else bite(s); };
+  const press = id => { const s = shown.find(o => o.id === id); if (!s || s.going) return; if ('Qu'.includes(s.l)) bite(...shown.filter(o => 'Qu'.includes(o.l) && !o.going)); else bite(s); };
   const layLetters = m => {
-    const { across, narrow } = m, size = narrow ? Math.min(46, (across - 24) / 6.9) : Math.min(clamp(across * 0.60 / 6.8, 52, 88), across * 0.9 / 7.1), step = size * (narrow ? 1.14 : 1.17), left = narrow ? (across - step * 5) / 2 : Math.max(size * 0.62 + 18, across * 0.058 + size / 2);
-    spots = [...'QUITSY'].map((_, i) => ({ x: left + step * i, size, length: (narrow ? 168 : 214) - i * (narrow ? 13 : 19) + [0, 3, -2, 3, -3, 1][i] }));
+    // The longest thread first, like on the wall, and no two letters alike.
+    const { across, narrow } = m, scale = [1, 0.82, 0.85, 0.865, 0.825, 0.855], lean = [-5, 4, -4, 5, -5, 5], word = [...'Quitsy'], apart = 0.125;
+    const total = word.reduce((a, l, i) => a + (drawn[l].wide + (i < 5 ? apart : 0)) * scale[i], 0), big = Math.min(195, (narrow ? across - 34 : across * 0.65) / total), low = narrow ? 262 : 337 - (195 - big) * 0.45, step = narrow ? 13 : 21.5 * Math.max(0.6, big / 195);
+    const hung = (l, left, size, base, tilt) => { const d = drawn[l], gap = -0.05 * size; return { left, x: left + d.tie * size, length: base - (d.up + d.above) * size - gap - world.top, size: d.square * size, cut: { gap, tilt: tilt * Math.PI / 180, left: d.tie * size, right: (d.wide - d.tie) * size, tall: (d.tall + d.above) * size } }; };
+    let x = narrow ? (across - total * big) / 2 : Math.max(24, across * 0.051);
+    spots = word.map((l, i) => { const s = hung(l, x, scale[i] * big, low - step * i, lean[i]); x += (drawn[l].wide + apart) * scale[i] * big; return s; });
+    spots.B = hung('B', spots[2].left - (apart * 0.9 + drawn.B.wide) * big, big, low - step * 0.8, -4);
     letters.spider.home = [narrow ? across * 0.66 : Math.min(across - 104, across * 0.835), 408]; letters.spider.big = narrow ? 0.66 : Math.min(1, across / 460); if (letters.spider.grounded) { letters.spider.fit(); letters.spider.center = letters.spider.rest; letters.spider.plant(); }
     spanning(letters, m); spell(letters.cords.length === 0);
   };
@@ -211,7 +216,7 @@ async function start() {
   }
   requestAnimationFrame(tick);
 
-  if (!calm) (async () => { await wait(3400); while (scrollY > innerHeight * 0.5 || document.hidden) await wait(700); if (!touched) bite(...shown.filter(s => 'QU'.includes(s.l))); })();
+  if (!calm) (async () => { await wait(3400); while (scrollY > innerHeight * 0.5 || document.hidden) await wait(700); if (!touched) bite(...shown.filter(s => 'Qu'.includes(s.l))); })();
   window.quitsy = { letters, demo, alone, painter, stages, lay };
 }
 

@@ -222,6 +222,24 @@ void main(){
   o=vec4(0,0,0,ss(z.y*1.7,-z.y*1.7,dist)*z.z*(hour==2 ? .46:hour==1 ? .42:.34));
 }`],
 
+  // The shadow of something with a shape of its own.
+  cast: [head + `
+layout(location=0) in vec4 at;layout(location=1) in vec4 turn;layout(location=2) in vec4 more;
+out vec2 uv,pt;flat out float slot,soft;
+void main(){
+  float a=turn.x;vec2 q=vec2((gl_VertexID&1)==1 ? .62:-.62,(gl_VertexID&2)==2 ? .62:-.62),l=vec2(q.x*cos(turn.y),q.y)*at.w;
+  pt=at.xy+vec2(l.x*cos(a)-l.y*sin(a),l.x*sin(a)+l.y*cos(a))+vec2(5.,6.)+at.w*vec2(.028,.032);
+  gl_Position=paper(vec3(pt,-20));uv=q+.5;slot=more.z;soft=(3.+at.w*.018)/at.w;
+}`, `
+in vec2 uv,pt;flat in float slot,soft;out vec4 o;uniform sampler2DArray art;
+void main(){
+  if(pt.y>r.light.z||pt.y<r.light.y)discard;
+  float sum=0.,all=0.,lod=log2(float(textureSize(art,0).x)*soft*.55);int hour=int(r.light.x);
+  for(int i=0;i<16;i++){float n=float(i)+.5,d=sqrt(n/16.),t=n*2.39996,w=1.-.55*d*d;vec2 p=uv+vec2(cos(t),sin(t))*d*soft*1.6;
+    float inside=step(0.,min(min(p.x,p.y),min(1.-p.x,1.-p.y)));sum+=w*inside*textureLod(art,vec3(p,slot),lod).a;all+=w;}
+  o=vec4(0,0,0,sum/all*(hour==2 ? .46:hour==1 ? .42:.36));
+}`],
+
   // What the spider takes away from the light on the board and on the wall.
   under: [head + `uniform vec4 box;out vec2 pt;void main(){pt=vec2((gl_VertexID&1)==1 ? box.z:box.x,(gl_VertexID&2)==2 ? box.w:box.y);gl_Position=paper(vec3(pt,-10));}`, `
 in vec2 pt;out vec4 o;uniform vec4 rise;uniform float ground;

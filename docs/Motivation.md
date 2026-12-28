@@ -12,7 +12,7 @@ Apps stay open for weeks without anyone noticing. Quitsy hangs each one on a thr
 
 **1. The Mac hides that time has passed.** Clicking the red button closes a window and [leaves the app open](https://support.apple.com/guide/mac-pro/apd4b7fb731f/2025/mac/26). The Dock marks it with a dot. The dot looks the same after an hour and after three months. Nothing in plain sight says how long an app has been open or when you last used it.
 
-On the one Mac we could check, 23 apps were open. Fifteen had been open for more than three weeks and seven for more than ninety days. That is one Mac, not a survey. Some of those apps, such as mail or music, may well be there by choice. The point is that the Mac shows no difference between those and the ones that were simply left behind.
+It is easy to get there. A Mac that is hardly ever shut down collects apps, and now that people keep agents running, more and more Macs are hardly ever shut down. On the one Mac we could check, most of the open apps had been open for weeks. That is one Mac, not a survey. Some of those apps, such as mail or music, may well be there by choice. The point is that the Mac shows no difference between those and the ones that were simply left behind.
 
 **2. People don't know whether it matters.** "Should I quit my apps or leave them open?" is asked [again](https://forums.macrumors.com/threads/should-i-always-keep-apps-open-or-close-them.1726041) and [again](https://discussions.apple.com/thread/255916329). The honest answer is that it usually doesn't matter, unless an app is heavy or memory is short. Most tools for this earn their living by implying otherwise.
 

@@ -4,7 +4,7 @@
 #
 #   scripts/look.sh look          every light, every question, 40 apps
 #   scripts/look.sh idle real     memory, CPU and energy
-#   scripts/look.sh film          a quit, 25 pictures a second
+#   scripts/look.sh film-quit     records the window, see scripts/pictures.sh
 set -u
 cd "$(dirname "$0")/.."
 source scripts/environment.sh

@@ -2,7 +2,7 @@
   <a href="https://leoii22.com/quitsy/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/banner-dark.webp">
-      <img src="docs/pictures/banner.webp" width="880" alt="The name Quitsy hangs from a wooden beam, one letter to a thread of spider silk. A furry jumping spider leaps up and bites through the threads of the Q and the U. A B comes down in their place, and the name is Bitsy. Then the B goes too, and Q and U return.">
+      <img src="docs/pictures/banner.webp" width="880" alt="The name Quitsy in cartoon letters, each hanging from a wooden beam on a thread of spider silk. A furry jumping spider leaps up and bites through the threads of the Q and the U. A B comes down in their place, and the name is Bitsy. Then the B goes too, and Q and U return.">
     </picture>
   </a>
 </p>
@@ -22,9 +22,13 @@
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/built_by-Claude_Code_%C2%B7_Opus_5.6-7f8f80?style=flat-square&labelColor=3b2a1e&logo=claude&logoColor=white" alt="Built by Claude Code, Opus 5.6"></a>
 </p>
 
-A Mac can go weeks without a restart. The Dock tells you which apps are open, but it gives the same little dot to the one you opened ten seconds ago and the one you forgot about last month.
+## Why I made this
 
-<p align="center"><img src="docs/pictures/window.webp" width="760" alt="Quitsy’s window. Twenty-two app icons hang from a beam, the longest threads on the left, with pencil marks on the wall for one, two and three months. Below them: Messages, 104 days, Quit. A furry brown spider sits on the shelf."></p>
+I hardly ever shut my Mac down. Now that we all have agents running, I don’t think many people do. So apps pile up. Some days there are a lot of them open, it’s a mess, and I can’t tell which ones I still need.
+
+The Dock doesn’t help. It gives the same little dot to the app you opened ten seconds ago and the one you forgot about last month. I wanted to see it at a glance.
+
+<p align="center"><img src="docs/pictures/film.webp" width="760" alt="Quitsy’s window, recorded. Twenty-two app icons hang from a beam, the longest threads on the left. They sway as they’re pointed at, Preview is chosen and quit, and a furry brown spider leaps up and bites through its thread. Then the wall is sorted by memory, by last use, and by time open again."></p>
 
 **One rule: the lowest one, far left, is the answer.** You can see it before you’ve read a word.
 
@@ -145,7 +149,7 @@ No video, no sprites, no game engine. Everything you see move is worked out and 
 | `Inventory`, `Visits`, `Usage`, `Recall`, `Kin` | What’s open, since when, last used when, and how much it takes. |
 | `Home`, `App`, `SettingsWindow` | The window and everything around it. |
 
-The [web page](https://leoii22.com/quitsy/) has the same wall and the same spider, written again for the browser with WebGL. It’s in [`docs`](docs), without a framework or a build step. The wall itself is a picture that [`Tools/wall.cpp`](Tools/wall.cpp) works out ray by ray. The pictures on this page are drawn by the app’s own code, with `scripts/pictures.sh`.
+The [web page](https://leoii22.com/quitsy/) has the same wall and the same spider, written again for the browser with WebGL. It’s in [`docs`](docs), without a framework or a build step. The wall itself is a picture that [`Tools/wall.cpp`](Tools/wall.cpp) works out ray by ray. The films on this page are recordings of the app’s real window, with example apps on the wall. The banner is filmed from the web page, and Bitsy’s portraits are drawn by the app’s own renderer. [`scripts/pictures.sh`](scripts/pictures.sh) makes them all.
 
 [Motivation](docs/Motivation.md) explains who this is for and why there’s a spider in it. Bug reports, ideas and new coats are welcome: [Contributing](CONTRIBUTING.md) has the details, and the [changelog](CHANGELOG.md) lists what’s new.
 
@@ -153,4 +157,4 @@ The [web page](https://leoii22.com/quitsy/) has the same wall and the same spide
 
 Designed and written by [Claude Code](https://claude.com/claude-code) (Opus 5.6), directed by [Leolty](https://github.com/Leolty). [MIT License](LICENSE).
 
-The app icons in the pictures belong to Apple.
+The app icons in the pictures belong to Apple. The letters of the name are set in [Cherry Bomb One](https://fonts.google.com/specimen/Cherry+Bomb+One), and the web page in [Nunito](https://fonts.google.com/specimen/Nunito), both under the [Open Font License](docs/page/OFL.txt).

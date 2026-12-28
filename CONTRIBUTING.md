@@ -27,7 +27,7 @@ scripts/look.sh look           # every light, every question, 40 apps
 scripts/look.sh idle real      # memory, CPU and energy, for 20 seconds each
 ```
 
-`scripts/pictures.sh` redraws the pictures in the README without opening a window. Give it a name, such as `quit` or `coats`, to draw only that one.
+`scripts/pictures.sh` makes the pictures in the README. Give it a name, such as `quit` or `coats`, to make only that one. The films are recordings of the real window, so it opens on your screen while they run. The banner is filmed from the web page and needs Google Chrome and Node 22.
 
 ## Adding a coat
 
