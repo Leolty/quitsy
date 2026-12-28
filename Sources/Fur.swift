@@ -163,7 +163,8 @@ struct Fur {
             if layer==2 {tint=mix(tint,hex(0xffefdb),0.53+0.41*silver)}
             if layer==2 && head {tint=mix(tint,hex(0xffecd4),0.26*baby)}
             if brow {
-                tint=mix(tint,hex(0xfff5e8),arch*age*0.20)*(1-0.25*arch*age*(0.35+0.65*clump))
+                let grey:Float=arch*age,shade:Float=1-0.25*grey*(0.35+0.65*clump)
+                tint=mix(tint,hex(0xfff5e8),grey*0.20)*shade
             }
             tint*=bright
             let eyeball=brow ? rig[a.id+1].center:.zero

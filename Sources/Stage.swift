@@ -223,7 +223,8 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
             var next=[UInt8](repeating:0,count:half*half*4)
             for y in 0..<half {for x in 0..<half {for k in 0..<4 {
                 let i=(y*2*w+x*2)*4+k
-                next[(y*half+x)*4+k]=UInt8((Int(pixels[i])+Int(pixels[i+4])+Int(pixels[i+w*4])+Int(pixels[i+w*4+4])+2)/4)
+                let above=Int(pixels[i])+Int(pixels[i+4]),below=Int(pixels[i+w*4])+Int(pixels[i+w*4+4])
+                next[(y*half+x)*4+k]=UInt8((above+below+2)/4)
             }}}
             pixels=next;w=half;level+=1
         }
@@ -420,7 +421,11 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
             if let k=c.cut {
                 // The rest of the thread goes down with the icon.
                 if !c.fallen {
-                    let tail=(0..<5).map{i in c.end+P(sin(Float(i)*0.9+c.since*9+c.phase)*Float(i)*1.6,-Float(i)*max(3,c.length.x*0.018)*Float(min(6,12-k)))}
+                    let step:Float=max(3,c.length.x*0.018)*Float(min(6,12-k)),turn:Float=c.since*9+c.phase
+                    let tail=(0..<5).map{(i:Int)->P in
+                        let n=Float(i),aside:Float=sin(n*0.9+turn)*n*1.6
+                        return c.end+P(aside,-n*step)
+                    }
                     silk(&behind,tail,z:z,width:3,alpha:0.7,phase:c.phase,taper:0.2)
                 }
             }
