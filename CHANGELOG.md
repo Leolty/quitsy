@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 (2026-12-28)
+
+**Quitting many apps in a row can't get the spider stuck any more.**
+
+- If you quit several apps quickly and a later one stayed open, for example to ask about saving, the spider could wait at its thread for ever, and the threads after it stayed up. Now it leaves that one alone and goes on to the next.
+
 ## 1.1.0 (2026-12-28)
 
 **A name that says what it does, and a page where you can try it.**

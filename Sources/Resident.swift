@@ -72,13 +72,15 @@ final class Resident {
 
     // MARK: Errands
     func fetch(_ c:Cord){
+        if target===c {called=false}
         guard target !== c,!next.contains(where:{$0===c}) else{return}
         next.append(c)
         if act == .still || act == .sleep || act == .land {begin()}
     }
     // The app has really quit, so the thread may go.
     func allow(){permitted=true}
-    func callOff(){called=true}
+    // The app stays open. If it was still waiting for its turn, nobody sets out.
+    func callOff(_ c:Cord){next.removeAll{$0===c};if target===c {called=true}}
     private func begin(){
         guard !next.isEmpty else{return}
         target=next.removeFirst();called=false;permitted=false

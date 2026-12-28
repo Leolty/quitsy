@@ -27,7 +27,7 @@ scripts/look.sh look           # every light, every question, 40 apps
 scripts/look.sh idle real      # memory, CPU and energy, for 20 seconds each
 ```
 
-`scripts/pictures.sh` makes the pictures in the README. Give it a name, such as `quit` or `banner`, to make only that one. The films are recordings of the real window, so it opens on your screen while they run. The banner is filmed from the web page and needs Google Chrome and Node 22.
+`scripts/pictures.sh` makes the pictures in the README. Give it a name, such as `quit` or `banner`, to make only that one. The films are recordings of the real window, so it opens on your screen while they run. The banner is filmed from the web page and needs Google Chrome and Node 22. After a change to the page, `node Tools/clicks.mjs` clicks about on it faster than anybody would and checks that nothing gets stuck.
 
 ## Adding a coat
 

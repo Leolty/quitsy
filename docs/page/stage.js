@@ -132,7 +132,7 @@ export class Stage {
   cord(id) { return this.cords.find(c => c.id === id && c.cut === null); }
   send(id) { const c = this.cord(id); if (!c) return; if (this.calm) { c.snap(3); this.trembled(c); return; } this.expected.add(id); this.spider.fetch(c); this.wake(); }
   release(id) { const c = this.cord(id); if (!c) return; if (this.spider.target === c) this.spider.allow(); else this.ready.add(id); this.wake(); }
-  spare(id) { this.expected.delete(id); this.ready.delete(id); if (this.spider.target?.id === id) this.spider.callOff(); this.wake(); }
+  spare(id) { this.expected.delete(id); this.ready.delete(id); const c = this.cord(id); if (c) this.spider.callOff(c); this.wake(); }
   trembled(c) {
     this.expected.delete(c.id); this.ready.delete(c.id); this.dropped?.(c.id);
     for (const o of this.cords) { const d = abs(o.x.x - c.x.x); if (o !== c && o.cut === null && d < 190) o.shiver(26 * (1 - d / 190) * (o.x.x > c.x.x ? 1 : -1)); }

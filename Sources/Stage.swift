@@ -144,7 +144,7 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
     private var ready=Set<Int>()
     func spare(_ id:Int){
         expected.remove(id);ready.remove(id)
-        if let c=resident.target,c.id==id {resident.callOff()}
+        if let c=cord(id) {resident.callOff(c)}
         wake()
     }
     func cord(_ id:Int)->Cord? {cords.first{$0.id==id && $0.cut==nil}}

@@ -44,7 +44,7 @@ for name in "${want[@]}";do case $name in
   banner-dark) { node Tools/banner.mjs "$work/banner-dark" 2;reel banner-dark 75; } & jobs+=($!);;
   card) node Tools/banner.mjs "$work/card" 0 card;sips -s format jpeg -s formatOptions 88 "$work/card/card.png" --out docs/page/card.jpg >/dev/null;;
   ages) "$work/draw" ages "$work/ages";for i in 0 1 2 3;do cwebp -quiet -q 86 -m 6 -resize 520 0 "$work/ages/age-$i.png" -o "docs/pictures/age-$i.webp";done;;
-  download) "$work/draw" download "$work/download";cp "$work/download/download.png" docs/pictures/;;
+  download) "$work/draw" download "$work/download";cp "$work/download/download.png" "$work/download/demo.png" docs/pictures/;;
   disk) "$work/draw" disk "$work/disk";sips -s dpiWidth 144 -s dpiHeight 144 "$work/disk/disk@2x.png" >/dev/null
         tiffutil -cathidpicheck "$work/disk/disk.png" "$work/disk/disk@2x.png" -out App/dmg-background.tiff 2>/dev/null;;
 esac;done

@@ -158,9 +158,9 @@ export class Resident {
   }
 
   // MARK: Errands
-  fetch(c) { if (this.target === c || this.next.includes(c)) return; this.next.push(c); if (idle.includes(this.state)) this.begin(); }
+  fetch(c) { if (this.target === c) this.called = false; if (this.target === c || this.next.includes(c)) return; this.next.push(c); if (idle.includes(this.state)) this.begin(); }
   allow() { this.permitted = true; }
-  callOff() { this.called = true; }
+  callOff(c) { this.next = this.next.filter(o => o !== c); if (this.target === c) this.called = true; }
   begin() {
     this.called = this.permitted = false;
     this.target = null;

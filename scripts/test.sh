@@ -10,7 +10,7 @@ all=();for file in Sources/*.swift;do [[ $file == */main.swift ]] || all+=("$fil
 many(){ swiftc -j 4 "${all[@]}" "Tests/$1.swift" -o "work/native/$1" && "work/native/$1"; }
 jobs=()
 for type in Usage Visits;do one "$type" & jobs+=($!);done
-for type in Wall Kin Continuity;do many "${type}Tests" & jobs+=($!);done
+for type in Wall Kin Continuity Errands;do many "${type}Tests" & jobs+=($!);done
 result=0
 for job in "${jobs[@]}";do wait "$job" || result=1;done
 exit "$result"

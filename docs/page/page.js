@@ -47,31 +47,31 @@ async function start() {
 
   // The name. Q and U go, a B comes down, and it says who lives here.
   const world = { across: 900, down: depth, top: 27.5, floor: 375 }, hint = $('hint'), hero = $('hero'), bitsy = $('bitsy');
-  if (touch) hint.textContent = 'Tap a letter.';
+  const first = (touch ? 'Tap' : 'Click') + ' a letter, and Bitsy bites it down.'; hint.textContent = first;
   const side = touch ? 512 : 896, letters = new Stage(painter, $('letters'), world, { wall: wide, hour, home: [700, 408], growth: grown, coat: BITSY, side, most: 14 });
   letters.calm = calm;
   await Promise.all(Object.entries(drawn).map(async ([l, d]) => {
     const i = await load(`letter-${l.toLowerCase()}.webp`), c = d.art = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = side; g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, side, side);
   }));
-  let shown = [...'Quitsy'].map((l, i) => ({ l, spot: i, id: i })), ids = 20, touched = false, asBitsy = false, spots = [], turn = 0;
+  // It is somebody's name either way. Nothing is spelt until a letter is clicked, and any click may come at any time.
+  let shown = [...'Quitsy'].map((l, i) => ({ l, spot: i, id: i })), ids = 20, touched = false, word = 'Quitsy', spots = [];
   const spell = opening => letters.hang(shown.map(({ l, spot, id }) => ({ id, art: drawn[l].art, ...(l === 'B' ? spots.B : spots[spot]) })), opening);
-  const say = text => { hint.classList.add('off'); clearTimeout(say.later); if (text) say.later = setTimeout(() => { hint.textContent = text; hint.classList.remove('off'); }, 450); };
-  const put = (l, spot) => { if (!shown.some(s => s.spot === spot)) { shown.push({ l, spot, id: ids++ }); spell(); } };
+  const say = text => { hint.classList.add('off'); clearTimeout(say.later); say.later = setTimeout(() => { hint.textContent = text; hint.classList.remove('off'); }, 450); };
+  const wanted = () => word === 'Bitsy' ? [['B', 1], ['i', 2], ['t', 3], ['s', 4], ['y', 5]] : [...'Quitsy'].map((l, i) => [l, i]);
+  const extra = s => word === 'Bitsy' ? 'Qu'.includes(s.l) : s.l === 'B';
+  const put = (l, spot) => { if (wanted().some(w => w[0] === l) && !shown.some(s => s.spot === spot || extra(s))) { shown.push({ l, spot, id: ids++ }); spell(); if (l === 'B') say(`Quitsy is the app, Bitsy is the spider.\n${touch ? 'Tap' : 'Click'} the B to change it back.`); } };
   function bite(...which) { for (const s of which) { s.going = true; letters.pick(s.id); setTimeout(() => { letters.send(s.id); letters.release(s.id); }, 260); } }
   letters.dropped = async id => {
     const s = shown.find(s => s.id === id); if (!s) return;
-    shown = shown.filter(o => o !== s);
-    const gone = l => !shown.some(o => o.l === l), mine = ++turn;
-    await wait(700);
-    if (s.l === 'B') { asBitsy = false; put('Q', 0); await wait(160); put('u', 1); say(touched ? 'Any letter will do.' : touch ? 'Tap a letter.' : 'Click a letter.'); return; }
-    if ('Qu'.includes(s.l)) {
-      if (!gone('Q') || !gone('u') || asBitsy) return;
-      asBitsy = true; await wait(500); put('B', 1); say('Quitsy is the app. Bitsy is the spider.');
-      await wait(7500); const b = shown.find(o => o.l === 'B' && !o.going); if (b && mine === turn) bite(b); return;
-    }
-    await wait(500); put(s.l, s.spot);
+    shown = shown.filter(o => o !== s); await wait('QuB'.includes(s.l) ? 800 : 1200);
+    if (shown.some(extra)) return;
+    for (const [l, spot] of wanted()) if (!shown.some(o => o.spot === spot)) { put(l, spot); await wait(160); }
   };
-  const press = id => { const s = shown.find(o => o.id === id); if (!s || s.going) return; if ('Qu'.includes(s.l)) bite(...shown.filter(o => 'Qu'.includes(o.l) && !o.going)); else bite(s); };
+  const press = id => {
+    const s = shown.find(o => o.id === id); if (!s || s.going) return;
+    if (s.l === 'B') { word = 'Quitsy'; say(first); } else if ('Qu'.includes(s.l)) word = 'Bitsy';
+    bite(...shown.filter(o => !o.going && (o === s || extra(o))));
+  };
   const layLetters = m => {
     // The longest thread first, like on the wall, and no two letters alike.
     const { across, narrow } = m, scale = [1, 0.82, 0.85, 0.865, 0.825, 0.855], lean = [-5, 4, -4, 5, -5, 5], word = [...'Quitsy'], apart = -0.005;
@@ -92,7 +92,7 @@ async function start() {
   const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, interval = s => { for (const [n, w] of [[86400, 'day'], [3600, 'hour'], [60, 'minute']]) if (s >= n) return many(Math.floor(s / n), w); return many(Math.max(1, Math.floor(s)), 'second'); };
   const big = (a, o) => o === 0 ? interval(a.open) : o === 1 ? (a.idle < 60 ? 'In use' : interval(a.idle)) : o === 2 ? (a.ram < 1000 ? `${a.ram} MB` : `${(a.ram / 1000).toFixed(1)} GB`) : a.cpu < 0.05 ? '0%' : a.cpu < 10 ? `${a.cpu.toFixed(1)}%` : `${a.cpu}%`;
   const answer = $('answer'), quit = $('quit'), tag = $('tag'), list = $('names'), uptime = $('uptime'), frame = $('window');
-  let order = 0, here = [...mine], leaving = new Set(), selected = 0, notice = null, chosen = false;
+  let order = 0, here = [...mine], leaving = new Set(), selected = 0, notice = null, chosen = false, used = false;
   const sorted = () => [...here].sort((a, b) => orders[order][1](b) - orders[order][1](a) || b.idle - a.idle);
   function hangApps(opening) {
     const rows = sorted(), score = orders[order][1], most = Math.max(span[order], score(rows[0] ?? page)), shares = rows.map(a => score(a) / most), places = rack(shares, 22, demo.world.across - 44);
@@ -117,18 +117,25 @@ async function start() {
     if (turned && !calm) { answer.classList.remove('turn'); void answer.offsetWidth; answer.classList.add('turn'); }
   }
   function tell(text) { notice = text; write(); clearTimeout(tell.later); tell.later = setTimeout(() => { notice = null; write(); }, 3400); }
-  function select(id) { const other = id !== selected; selected = id; chosen = true; notice = null; demo.pick(id); write(other); }
-  function foot() { uptime.replaceChildren(...(here.length < mine.length ? [make('button', { type: 'button', textContent: 'Open them all again', onclick: () => { here = [...mine]; leaving.clear(); chosen = false; notice = null; hangApps(); foot(); } })] : ['Demo · Mac on for 104 days'])); }
+  function use() { if (!used) { used = true; frame.classList.add('used'); foot(); } }
+  function select(id) { use(); const other = id !== selected; selected = id; chosen = true; notice = null; demo.pick(id); write(other); }
+  function foot() { uptime.replaceChildren(...(here.length < mine.length ? [make('button', { type: 'button', textContent: 'Open them all again', onclick: () => { here = [...mine]; for (const id of leaving) demo.spare(id); leaving.clear(); chosen = false; notice = null; hangApps(); foot(); } })] : [used ? 'Demo · Mac on for 104 days' : `${touch ? 'Tap' : 'Click'} an icon, then Quit`])); }
   quit.onclick = async () => {
     const a = here.find(a => a.id === selected); if (!a || leaving.has(a.id)) return;
-    leaving.add(a.id); demo.send(a.id);
+    use(); leaving.add(a.id); if (a !== page || !calm) demo.send(a.id);
     if (a === page) {
-      write(); await wait(calm ? 0 : 2600); demo.spare(a.id); leaving.delete(a.id); selected = a.id; tell('Still open. Only you can close this tab.'); return;
+      write(); const { spider } = demo;
+      // It may have others to see to first.
+      while (!calm && leaving.has(a.id) && !(spider.target?.id === a.id && spider.state === 'cling' && spider.time > 0.9)) await wait(100);
+      if (!leaving.has(a.id)) return;
+      demo.spare(a.id); leaving.delete(a.id); selected = a.id; tell('Still open. Only you can close this tab.'); return;
     }
     const rows = sorted(), i = rows.indexOf(a), next = rows.slice(i + 1).find(r => !leaving.has(r.id)) ?? rows.slice(0, i).reverse().find(r => !leaving.has(r.id));
     demo.release(a.id); if (next) { selected = next.id; chosen = chosen && i > 0; demo.chosen = next.id; write(true); }
   };
-  demo.dropped = id => { const a = here.find(a => a.id === id); if (!a) return; here = here.filter(o => o !== a); leaving.delete(id); setTimeout(() => { hangApps(); tell(a.name + ' has quit.'); foot(); }); };
+  demo.dropped = id => { const a = here.find(a => a.id === id); if (!a) return;
+    if (!leaving.has(id)) { setTimeout(hangApps); return; } // opened again while it was being bitten
+    here = here.filter(o => o !== a); leaving.delete(id); setTimeout(() => { hangApps(); tell(a.name + ' has quit.'); foot(); }); };
   const setOrder = choice($('orders'), orders.map(o => o[0]), 0, i => { order = i; chosen = false; notice = null; hangApps(); write(true); });
   demo.follow = () => {
     const c = demo.hot === null ? null : demo.cord(demo.hot), a = c && here.find(a => a.id === c.id); tag.classList.toggle('on', !!a); if (!a) return;
@@ -173,7 +180,7 @@ async function start() {
   const near = (stage, e) => { const r = stage.canvas.getBoundingClientRect(); return [(e.clientX - r.left) / stage.k, (e.clientY - r.top) / stage.k]; };
   hero.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const id = letters.pointer(near(letters, e)); hero.style.cursor = id === null || e.target.closest('a') ? '' : 'pointer'; } });
   hero.addEventListener('pointerleave', () => letters.pointer(null));
-  hero.addEventListener('click', e => { if (e.target.closest('a')) return; const id = letters.at(near(letters, e)); if (id === null) return; if (!touched) { touched = true; turn++; } press(id); });
+  hero.addEventListener('click', e => { if (e.target.closest('a')) return; const id = letters.at(near(letters, e)); if (id === null) return; touched = true; press(id); });
   frame.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const id = e.target.closest('button') ? null : demo.pointer(near(demo, e)); frame.style.cursor = id === null ? '' : 'pointer'; } });
   frame.addEventListener('pointerleave', () => demo.pointer(null));
   frame.addEventListener('click', e => { if (e.target.closest('button')) return; const id = demo.at(near(demo, e)); if (id !== null) select(id); });
@@ -223,8 +230,9 @@ async function start() {
   }
   requestAnimationFrame(tick);
 
-  if (!calm) (async () => { await wait(3400); while (scrollY > innerHeight * 0.5 || document.hidden) await wait(700); if (!touched) bite(...shown.filter(s => 'Qu'.includes(s.l))); })();
-  window.quitsy = { letters, demo, alone, painter, stages, lay, get quality() { return quality; } };
+  // A tug at a thread now and then says that these can be clicked.
+  if (!calm) (async () => { for (let i = 0; i < 4; i++) { await wait(i ? 6500 : 2600); if (touched) return; const c = letters.cord([0, 3, 5, 1][i]); if (c && letters.visible && !letters.hot) { c.tug(); letters.spider.feel(c.center); letters.wake(); } } })();
+  window.quitsy = { letters, demo, alone, painter, stages, lay, press: l => press(shown.find(s => s.l === l && !s.going)?.id), get name() { return [...shown].sort((a, b) => a.spot - b.spot).map(s => s.l).join(''); }, get quality() { return quality; } };
 }
 
 // MARK: After the click on Download

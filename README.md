@@ -11,9 +11,12 @@
 
 <p align="center">Every open app hangs on a thread of spider silk. The longer it’s been open,<br>the longer the thread. A small jumping spider bites through the ones you’re done with.</p>
 
-<p align="center"><a href="https://github.com/Leolty/quitsy/releases/latest/download/Quitsy.dmg"><img src="docs/pictures/download.png" width="256" alt="Download for Mac"></a></p>
+<p align="center">
+  <a href="https://github.com/Leolty/quitsy/releases/latest/download/Quitsy.dmg"><img src="docs/pictures/download.png" width="256" alt="Download for Mac"></a>
+  <a href="https://leoii22.com/quitsy/#wall"><img src="docs/pictures/demo.png" width="256" alt="Play with the demo"></a>
+</p>
 
-<p align="center"><a href="https://leoii22.com/quitsy/"><b>Play with the demo</b></a> · macOS 14 or later · Apple silicon and Intel · free</p>
+<p align="center">Free, for macOS 14 or later, Apple silicon and Intel.<br>The demo runs in your browser with made-up apps. Nothing to install.</p>
 
 <p align="center">
   <a href="https://github.com/Leolty/quitsy/releases/latest"><img src="https://img.shields.io/github/v/release/Leolty/quitsy?sort=semver&label=release&style=flat-square&labelColor=3b2a1e&color=7f8f80" alt="Latest release"></a>

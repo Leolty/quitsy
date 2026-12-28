@@ -79,15 +79,24 @@ import simd
             },name)
         }
     }
+    // The two buttons in the README, one filled and one not.
     static func download(){
+        button("Download for Mac","apple.logo",filled:true,"download");button("Play with the demo","cursorarrow.rays",filled:false,"demo")
+    }
+    static func button(_ text:String,_ symbol:String,filled:Bool,_ name:String){
+        let words=filled ? NSColor.linen:NSColor(hex:0x7d5b41)
         save(bitmap(256,56,3){_ in
             let b=NSBezierPath(roundedRect:Box(x:1,y:1,width:254,height:54),xRadius:15,yRadius:15)
-            NSGradient(starting:NSColor(hex:0x6b4f39),ending:NSColor(hex:0x4a3425))!.draw(in:b,angle:90)
-            NSColor(hex:0xfff6e8,alpha:0.22).setStroke();b.lineWidth=1;b.stroke()
-            let text="Download for Mac",font=NSFont.rounded(18,.semibold),w=extent(text,font).width+28
-            let mark=NSImage(systemSymbolName:"apple.logo",accessibilityDescription:nil)!.withSymbolConfiguration(.init(pointSize:18,weight:.medium).applying(.init(paletteColors:[.linen])))!
+            if filled {
+                NSGradient(starting:NSColor(hex:0x6b4f39),ending:NSColor(hex:0x4a3425))!.draw(in:b,angle:90)
+                NSColor(hex:0xfff6e8,alpha:0.22).setStroke();b.lineWidth=1;b.stroke()
+            }else{
+                NSColor(hex:0xf7eddd).setFill();b.fill();NSColor(hex:0x7d5b41).setStroke();b.lineWidth=2;b.stroke()
+            }
+            let font=NSFont.rounded(18,.semibold),w=extent(text,font).width+28
+            let mark=NSImage(systemSymbolName:symbol,accessibilityDescription:nil)!.withSymbolConfiguration(.init(pointSize:18,weight:.medium).applying(.init(paletteColors:[words])))!
             mark.draw(in:Box(x:128-w/2,y:28-mark.size.height/2-1,width:mark.size.width,height:mark.size.height),from:.zero,operation:.sourceOver,fraction:1,respectFlipped:true,hints:nil)
-            ink(text,Box(x:128-w/2+28,y:0,width:w,height:56),font:font,color:.linen)
-        },"download")
+            ink(text,Box(x:128-w/2+28,y:0,width:w,height:56),font:font,color:words)
+        },name)
     }
 }

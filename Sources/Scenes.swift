@@ -77,9 +77,10 @@ extension Quitsy {
             for _ in 0..<3 {home!.select(home!.rows.first{home!.leaving[$0.id]==nil}!.id);home!.askQuit();await wait(120)}
             await until{home!.stage!.expected.isEmpty && home!.stage!.resident.act == .still};check(home!.rows.count==18);same("three in a row")
             sampleData.removeLast(2);update();await wait(300);check(home!.rows.count==16 && !home!.stage!.resident.busy);same("apps that quit by themselves just drop")
-            home!.quit={_ in true};let stay=home!.rows[1].id
-            home!.select(stay);home!.askQuit();await until{home!.stage!.resident.act == .cling};await until{home!.leaving.isEmpty};await until{home!.stage!.resident.act == .still}
-            check(home!.stage!.cord(stay) != nil && home!.rows.contains{$0.id==stay});same("an app that stays keeps its thread")
+            home!.quit={_ in true};let stay=home!.rows[1...4].map(\.id)
+            for id in stay {home!.select(id);home!.askQuit();await wait(60)}
+            await until{home!.stage!.resident.act == .cling};await until{home!.leaving.isEmpty};await until{home!.stage!.resident.act == .still}
+            check(stay.allSatisfy{id in home!.stage!.cord(id) != nil && home!.rows.contains{$0.id==id}});same("apps that stay keep their threads, and the spider comes home")
             show(sample:Example.picture(fresh:true));await until{home?.stage != nil};check(home!.stage!.resident.act == .descend);await until{home!.stage!.resident.act == .still};same("a new one comes down after a restart")
             show(sample:Example.picture(count:55));await until{home?.stage != nil};await wait(1500);check(home!.stage!.cords.count==55);same("55 apps fit")
             // What hangs still can be clicked: sweep along the wall and stop on each.
