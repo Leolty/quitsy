@@ -3,7 +3,7 @@ import Foundation
 // What can be changed, and what it is when nobody has changed it.
 enum Prefs {
     enum Age:Int,CaseIterable {case grows,baby,grown,old}
-    static let changed=Notification.Name("PipsqueaksPrefs")
+    static let changed=Notification.Name("QuitsyPrefs")
     private static let store=UserDefaults.standard
     private static func read<T>(_ key:String,_ other:T)->T {store.object(forKey:key) as? T ?? other}
     private static func write(_ key:String,_ value:Any?){

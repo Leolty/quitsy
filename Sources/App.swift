@@ -2,16 +2,16 @@ import AppKit
 import ServiceManagement
 
 @MainActor
-final class Pipsqueaks:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemValidation {
+final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemValidation {
     var status:NSStatusItem?
     var ready=false
     var quiet=false
     var familyLock:Int32 = -1
     var familyDirectory:URL {
         if let home=ProcessInfo.processInfo.environment["CFFIXED_USER_HOME"],home.hasPrefix("/") {
-            return URL(fileURLWithPath:home).appendingPathComponent("Library/Application Support/Pipsqueaks")
+            return URL(fileURLWithPath:home).appendingPathComponent("Library/Application Support/Quitsy")
         }
-        return FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Pipsqueaks")
+        return FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Quitsy")
     }
     var window:NSWindow?
     var standing=false              // a window of its own, with a place in the Dock
@@ -25,7 +25,7 @@ final class Pipsqueaks:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuIte
     var refresh:Timer?
     var pending:DispatchWorkItem?
     lazy var kin:Kin = {
-        #if PIP_TEST
+        #if QUITSY_TEST
         let dir=URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("work/native/data")
         #else
         let dir=familyDirectory
@@ -36,7 +36,7 @@ final class Pipsqueaks:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuIte
     var sampleData=[Tile](),sampleDays:Double?
     var prepared=false
     var use=[Int:AppUse]()
-    let worker=DispatchQueue(label:"com.leolty.TheAttic.usage",qos:.utility)
+    let worker=DispatchQueue(label:"com.leolty.Quitsy.usage",qos:.utility)
     let sampler=UsageSampler()
     var meter:Timer?
     var generation=0
@@ -58,8 +58,8 @@ final class Pipsqueaks:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuIte
         }
     }
     func start() {
-        #if PIP_TEST
-        if Bundle.main.bundleIdentifier=="com.leolty.Pipsqueaks.Takeover" {
+        #if QUITSY_TEST
+        if Bundle.main.bundleIdentifier=="com.leolty.Quitsy.Takeover" {
             testRun=true
             let base=Bundle.main.bundleURL.deletingLastPathComponent()
             show()
@@ -75,10 +75,10 @@ final class Pipsqueaks:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuIte
             return
         }
         #endif
-        #if PIP_TEST
+        #if QUITSY_TEST
         measuring=CommandLine.arguments.contains("--measure")
         #endif
-        #if !PIP_TEST
+        #if !QUITSY_TEST
         // A second guard for launches racing Launch Services registration.
         // Hold the descriptor until process exit, including the final save.
         try? FileManager.default.createDirectory(at:familyDirectory,withIntermediateDirectories:true)
@@ -100,11 +100,11 @@ final class Pipsqueaks:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuIte
         }
         let item=NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         status=item
-        item.autosaveName="Pipsqueaks"
+        item.autosaveName="Quitsy"
         let defaults=UserDefaults.standard
-        if !defaults.bool(forKey:"PipsqueaksStatusCreated") {
+        if !defaults.bool(forKey:"QuitsyStatusCreated") {
             item.isVisible=true
-            defaults.set(true,forKey:"PipsqueaksStatusCreated")
+            defaults.set(true,forKey:"QuitsyStatusCreated")
         }
         if let button=item.button{
             button.image=Self.statusArt()
@@ -112,14 +112,14 @@ final class Pipsqueaks:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuIte
             button.sendAction(on:[.leftMouseUp,.rightMouseUp])
             button.target=self;button.action=#selector(toggle)
         }
-        #if PIP_TEST
+        #if QUITSY_TEST
         if measuring {Task {await measure()};return}
         #endif
         if let owner=item.button?.window {
             NotificationCenter.default.addObserver(self,selector:#selector(anchorMoved),name:NSWindow.didMoveNotification,object:owner)
         }
         ready=true
-        SettingsWindow.resident={[weak self] in let t=self?.tenant();return (t?.growth ?? Growth(2),t?.coat ?? Markings.pip)}
+        SettingsWindow.resident={[weak self] in let t=self?.tenant();return (t?.growth ?? Growth(2),t?.coat ?? Markings.bitsy)}
         recall()
         NotificationCenter.default.addObserver(self,selector:#selector(prefsChanged),name:Prefs.changed,object:nil)
         shortcut=Shortcut{[weak self] in self?.toggle()}
@@ -208,7 +208,7 @@ final class Pipsqueaks:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuIte
         }
         guard let app=inventory.app(for:a.id),app.processIdentifier==a.process,app.activationPolicy == .regular,!Tile.protected(app.bundleIdentifier ?? ""),
               !app.isTerminated,app != NSRunningApplication.current else{return false}
-        #if PIP_TEST
+        #if QUITSY_TEST
         // The study build cannot send a quit request to a real application.
         guard CommandLine.arguments.contains("--fixtures"),let bid=app.bundleIdentifier,["com.leolty.AtticFixtureAlpha","com.leolty.AtticFixtureBeta"].contains(bid),
               let path=app.bundleURL?.standardizedFileURL.path,path==FileManager.default.currentDirectoryPath+"/work/native/fixtures/"+(bid.hasSuffix("Alpha") ? "Alpha":"Beta")+".app" else{return false}
@@ -230,18 +230,18 @@ final class Pipsqueaks:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuIte
     }
     // Who lives here: as old as the last restart, and somebody else after each.
     func tenant()->(growth:Growth,coat:Int,new:Bool) {
-        if demo {return (Growth(days:sampleDays ?? 0),(sampleDays ?? 0)<1 ? 1:Markings.pip,(sampleDays ?? 0)<1)}
+        if demo {return (Growth(days:sampleDays ?? 0),(sampleDays ?? 0)<1 ? 1:Markings.bitsy,(sampleDays ?? 0)<1)}
         let (g,c,new)=natural()
         let growth=[Prefs.Age.baby:Growth(0),.grown:Growth(2),.old:Growth(4)][Prefs.age] ?? g
         return (growth,Prefs.coat ?? c,new && Prefs.age != .grown && Prefs.age != .old)
     }
     func natural()->(Growth,Int,Bool) {
         let boot=Inventory.bootTime() ?? Date(),growth=Growth(days:max(0,Date().timeIntervalSince(boot)/86400))
-        if testRun || measuring {return (growth,Markings.pip,false)}
+        if testRun || measuring {return (growth,Markings.bitsy,false)}
         let store=UserDefaults.standard
         guard let last=store.object(forKey:"ResidentBoot") as? Date else{
-            store.set(boot,forKey:"ResidentBoot");store.set(Markings.pip,forKey:"ResidentCoat")
-            return (growth,Markings.pip,growth.stage<1)
+            store.set(boot,forKey:"ResidentBoot");store.set(Markings.bitsy,forKey:"ResidentCoat")
+            return (growth,Markings.bitsy,growth.stage<1)
         }
         var coat=min(Markings.coats-1,max(0,store.integer(forKey:"ResidentCoat")))
         let new=boot.timeIntervalSince(last)>300

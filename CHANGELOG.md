@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (2026-12-28)
+
+**A name that says what it does, and a page where you can try it.**
+
+- **Pipsqueaks is now Quitsy.** Quit, and a little of the Itsy Bitsy Spider. The brown spider is called Bitsy.
+- **A page to try it on:** [leoii22.com/quitsy](https://leoii22.com/quitsy/) has the same wall, silk and spider, alive in the browser.
+- The app keeps its notes in a new place. If you used Pipsqueaks, Quitsy starts afresh and you can delete the old app.
+
 ## 1.0.0 (2026-12-28)
 
 **One wall, real silk, and one spider who lives there.**

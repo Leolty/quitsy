@@ -3,11 +3,11 @@ import Foundation
 // Every word the app says. It states facts, never scolds, and never promises
 // that quitting an app makes a Mac faster.
 enum Words {
-    static let title="Pipsqueaks"
+    static let title="Quitsy"
     static let application="Application"
     static let order=["Last used","Time open","Memory","CPU"]
     static let unavailable="–"
-    static let menu="Pipsqueaks menu"
+    static let menu="Quitsy menu"
     static let quitApp="Quit"
     static let noApps="Nothing is open."
     static let allLeftOut="Everything open is left out in Settings."
@@ -90,13 +90,13 @@ enum Words {
     static let sample="Show an Example"
     static let back="Back to My Apps"
     static let sampleNote="Example"
-    static let quit="Quit Pipsqueaks"
+    static let quit="Quit Quitsy"
     static func bring(_ name:String)->String {"Show "+name}
     static let settings="Settings…"
     static let standing="Open in a Window"
     static func leaveOut(_ name:String)->String {"Leave Out "+name}
-    static let loginPrompt="Allow Pipsqueaks in Login Items in System Settings."
+    static let loginPrompt="Allow Quitsy in Login Items in System Settings."
     static let loginFailed="Couldn’t change the login setting."
-    static let busy="The other copy of Pipsqueaks is still running. Please quit it before opening this copy."
-    static let noGraphics="Pipsqueaks needs a Mac with Metal graphics."
+    static let busy="The other copy of Quitsy is still running. Please quit it before opening this copy."
+    static let noGraphics="Quitsy needs a Mac with Metal graphics."
 }

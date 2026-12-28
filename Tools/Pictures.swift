@@ -53,7 +53,7 @@ import simd
     }
 
     // The example wall, as the app hangs it.
-    static func wall(_ hour:Hour = .window,days:Double=104.2,coat:Int=Markings.pip,opening:Bool=true)->(Stage,[Tile]){
+    static func wall(_ hour:Hour = .window,days:Double=104.2,coat:Int=Markings.bitsy,opening:Bool=true)->(Stage,[Tile]){
         let s=Stage(hour:hour,growth:Growth(days:days),coat:coat)!
         let rows=hang(s,.open)
         if opening {for _ in 0..<900 {s.advance(1/60)}}
@@ -70,7 +70,7 @@ import simd
     static func glide(_ a:NSPoint,_ b:NSPoint,_ t:Double)->NSPoint{let k=ease(t);return NSPoint(x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k)}
 
     // MARK: The name
-    static let tints:[(Int,Int)]=[(0x6fcf86,0x3da35c),(0x78b9ec,0x3f85c9),(0xf6c667,0xe39a34),(0xf08a6e,0xd3553f),(0x9c8fe0,0x6b5cc0),(0x67c7bd,0x35968d),(0xf3a56a,0xdc7434),(0xe58bb0,0xc4577f),(0x86a0d8,0x5470b4),(0xa8b57c,0x778748)]
+    static let tints:[(Int,Int)]=[(0x6fcf86,0x3da35c),(0x78b9ec,0x3f85c9),(0xf6c667,0xe39a34),(0xf08a6e,0xd3553f),(0x9c8fe0,0x6b5cc0),(0x67c7bd,0x35968d),(0xc9936b,0x8a5a3c)]
     static func letter(_ c:Character,_ n:Int)->CGImage{
         let side=256
         let i=NSImage(size:NSSize(width:side,height:side),flipped:false){r in
@@ -83,30 +83,30 @@ import simd
         }
         return i.cgImage(forProposedRect:nil,context:nil,hints:nil)!
     }
+    // Quitsy, then Bitsy, then Quitsy again. It ends as it begins.
     static func banner(_ hour:Hour){
-        let name=Array("PIPSQUEAKS"),s=Stage(hour:hour,growth:Growth(days:104),coat:Markings.pip)!
+        let name=Array("QUITSYB"),s=Stage(hour:hour,growth:Growth(days:104),coat:Markings.bitsy)!
         s.mark([])
-        func spell(_ without:Int?=nil){
-            s.hang(name.indices.filter{$0 != without}.map{i in Hang(id:i==without ? -1:ids[i],key:"letter\(i)",share:0.5,dust:0,image:{letter(name[i],i)})})
-            for i in name.indices where i != without {
-                guard let c=s.cord(ids[i]) else{continue}
-                c.place=52+Float(i)*72.9;c.wide=59;c.reach=164-Float(i)*7.4+[0,5,-3,4,-5,3,-2,5,-4,2][i]
+        var up=(0..<6).map{(letter:$0,spot:$0,id:$0)}
+        func spell(){
+            s.hang(up.map{u in Hang(id:u.id,key:"letter\(u.letter)",share:0.5,dust:0,image:{letter(name[u.letter],u.letter)})})
+            for u in up {
+                guard let c=s.cord(u.id) else{continue}
+                c.place=58+Float(u.spot)*83;c.wide=71;c.reach=Float([190,176,155,140,119,105][u.spot])
                 if c.x.x != c.place && c.length.x<8 {c.x=Spring(c.place)}
             }
         }
-        var ids=Array(name.indices)
-        spell();for _ in 0..<1000 {s.advance(1/60)}
+        spell();for _ in 0..<1060 {s.advance(1/60)}
         let f=Film(s,CGRect(x:0,y:0,width:760,height:486))
-        f.roll(0.6)
-        let far=NSPoint(x:745,y:205),near=NSPoint(x:62,y:225)
-        f.roll(2.0){t in let p=glide(far,near,t);s.pointer(p,over:s.at(p))}
-        let p=middle(s,3)
-        f.roll(0.6){t in let q=glide(near,p,t);s.pointer(q,over:s.at(q))}
-        f.roll(0.2);s.pick(3);f.roll(0.8);s.pointer(nil,over:nil)
-        s.send(3);f.roll(0.3);s.release(3)
-        f.until{s.cord(3)==nil};f.until{s.resident.act == .still}
-        f.roll(0.7);ids[3]=100;spell();s.chosen=nil
-        s.resident.feel(P(260,200));f.roll(2.9)
+        func bite(_ ids:[Int]){
+            for id in ids {s.pick(id);f.roll(0.12)}
+            f.roll(0.4);s.pointer(nil,over:nil);for id in ids {s.send(id)};f.roll(0.2);for id in ids {s.release(id)}
+            f.until(9){ids.allSatisfy{s.cord($0)==nil}};up.removeAll{ids.contains($0.id)};s.chosen=nil
+        }
+        f.roll(0.9);bite([0,1]);f.until{s.resident.act == .still};f.roll(0.4)
+        up.append((6,1,10));spell();f.roll(2.5)
+        bite([10]);f.until{s.resident.act == .still};f.roll(0.3)
+        up.append((0,0,20));spell();f.roll(0.2);up.append((1,1,21));spell();f.roll(2.0)
     }
 
     // MARK: What it does
@@ -135,7 +135,7 @@ import simd
         for o in [Order.open,.last,.memory,.open] {hang(s,o);f.roll(o == .open ? 1.2:1.9)}
     }
     static func dust(){
-        let s=Stage(hour:.window,growth:Growth(days:104),coat:Markings.pip)!
+        let s=Stage(hour:.window,growth:Growth(days:104),coat:Markings.bitsy)!
         hang(s,.last);for _ in 0..<900 {s.advance(1/60)}
         let f=Film(s,CGRect(x:0,y:30,width:440,height:276),scale:3)
         f.roll(0.2);for c in s.cords {c.push(P(60,0))};f.roll(3.2)
@@ -160,7 +160,7 @@ import simd
     }
     static func ages(){
         for (i,d) in [0.0,14,45,210].enumerated() {
-            let s=Stage(hour:.window,growth:Growth(days:d),coat:Markings.pip)!;s.mark([])
+            let s=Stage(hour:.window,growth:Growth(days:d),coat:Markings.bitsy)!;s.mark([])
             for _ in 0..<70 {s.advance(1/60)}
             save(Film(s,CGRect(x:452,y:284,width:300,height:196),scale:3).shot(),"age-\(i)")
         }

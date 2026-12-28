@@ -36,7 +36,7 @@ private struct SettingsPage:View {
     private func pref<T>(_ get:@escaping ()->T,_ set:@escaping (T)->Void)->Binding<T> {
         Binding(get:{_=now.tick;return get()},set:{set($0)})
     }
-    private var lives:(growth:Growth,coat:Int) {_=now.tick;return SettingsWindow.resident?() ?? (Growth(2),Markings.pip)}
+    private var lives:(growth:Growth,coat:Int) {_=now.tick;return SettingsWindow.resident?() ?? (Growth(2),Markings.bitsy)}
     private func other(_ step:Int){Prefs.coat=(lives.coat+step+Markings.coats)%Markings.coats}
 
     var body:some View {
@@ -90,7 +90,7 @@ private struct SettingsPage:View {
                     Toggle("Open from anywhere with \(Shortcut.name)",isOn:pref({Prefs.shortcut},{Prefs.shortcut=$0}))
                 }footer:{
                     HStack{
-                        Text("Pipsqueaks \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").foregroundStyle(.tertiary)
+                        Text("Quitsy \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").foregroundStyle(.tertiary)
                         Spacer()
                         Button("Reset"){Prefs.reset()}.buttonStyle(.link)
                     }.padding(.top,4)

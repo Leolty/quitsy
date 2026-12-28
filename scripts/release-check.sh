@@ -16,8 +16,8 @@ check_release(){
   for name in One Two;do
     if [[ "$name" == Two && "$test" != Startup ]];then continue;fi
     copy="$root/$name.app"
-    ditto ${OUT:-build}/Pipsqueaks.app "$copy"
-    plutil -replace CFBundleIdentifier -string "com.leolty.Pipsqueaks.ReleaseCheck.$test.$token" "$copy/Contents/Info.plist"
+    ditto ${OUT:-build}/Quitsy.app "$copy"
+    plutil -replace CFBundleIdentifier -string "com.leolty.Quitsy.ReleaseCheck.$test.$token" "$copy/Contents/Info.plist"
     plutil -replace CFBundleName -string "Study$test$name" "$copy/Contents/Info.plist"
     plutil -replace CFBundleDisplayName -string "Study$test$name" "$copy/Contents/Info.plist"
     codesign --force --sign - "$copy"

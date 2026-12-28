@@ -4,14 +4,14 @@ Bug reports, ideas, new coats and pull requests are all welcome. [Motivation](do
 
 ## Reporting a bug
 
-[Open an issue](https://github.com/Leolty/the-attic/issues/new/choose) and say what you did, what you saw and what you expected. A screen recording helps most. It shows which apps you have open, so check that you're happy to share it.
+[Open an issue](https://github.com/Leolty/quitsy/issues/new/choose) and say what you did, what you saw and what you expected. A screen recording helps most. It shows which apps you have open, so check that you're happy to share it.
 
 ## Trying it out
 
 You need macOS 14 or later and Swift 6.1 or later. The Command Line Tools are enough, and there are no dependencies. It should stay that way.
 
 ```sh
-scripts/build.sh          # makes build/Pipsqueaks.app
+scripts/build.sh          # makes build/Quitsy.app
 scripts/test.sh           # everything that can be checked without a window
 scripts/check.sh          # that, and the real window. Needs a screen, takes about a minute
 ```

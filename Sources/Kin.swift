@@ -174,7 +174,7 @@ final class Kin {
         for key in Set(running.values).subtracting(continuing).sorted() {
             end(key,at:now,quiet:closing,crew:closing ? state.boot ?? now:nil);changed=true
         }
-        // Sessions that ended while Pipsqueaks itself wasn't running.
+        // Sessions that ended while Quitsy itself wasn't running.
         for (key,p) in state.family.sorted(by:{$0.key<$1.key}) where !continuing.contains(key) {
             guard let start=p.sessionStart else{continue}
             let known=(p.copies ?? [])+[start]

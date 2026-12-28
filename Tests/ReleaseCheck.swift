@@ -35,8 +35,8 @@ struct Stats {
         let login=test=="Login" || test=="Closed"
         let dir=base.appendingPathComponent(test)
         let home=dir.appendingPathComponent("home")
-        let file=home.appendingPathComponent("Library/Application Support/Pipsqueaks/Family.json")
-        let id="com.leolty.Pipsqueaks.ReleaseCheck."+test+"."+CommandLine.arguments[2]
+        let file=home.appendingPathComponent("Library/Application Support/Quitsy/Family.json")
+        let id="com.leolty.Quitsy.ReleaseCheck."+test+"."+CommandLine.arguments[2]
         let fm=FileManager.default
         let prefs=home.appendingPathComponent("Library/Preferences/"+id+".plist")
         try fm.createDirectory(at:prefs.deletingLastPathComponent(),withIntermediateDirectories:true)

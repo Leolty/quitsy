@@ -20,4 +20,4 @@ INFO
 done
 TEST=Study scripts/build.sh
 export HOME="$PWD/work/native/home" CFFIXED_USER_HOME="$PWD/work/native/home"
-work/native/meter/Study.app/Contents/MacOS/Pipsqueaks --fixtures
+work/native/meter/Study.app/Contents/MacOS/Quitsy --fixtures

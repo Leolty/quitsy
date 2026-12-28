@@ -12,9 +12,9 @@ body:
   - type: input
     id: versions
     attributes:
-      label: Pipsqueaks and macOS
+      label: Quitsy and macOS
       description: The version is at the bottom of Settings.
-      placeholder: Pipsqueaks 1.0.0, macOS 26.1
+      placeholder: Quitsy 1.1.0, macOS 26.1
     validations:
       required: true
   - type: input

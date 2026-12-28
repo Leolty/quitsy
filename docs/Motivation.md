@@ -1,12 +1,12 @@
 # Motivation
 
-Pipsqueaks, December 2026. This page comes before any screen. If a design doesn't follow from it, the design is wrong, or this page is.
+Quitsy, December 2026. This page comes before any screen. If a design doesn't follow from it, the design is wrong, or this page is.
 
 ## The short version
 
-**A Mac has no sense of time. Pipsqueaks gives it one.**
+**A Mac has no sense of time. Quitsy gives it one.**
 
-Apps stay open for weeks without anyone noticing. Pipsqueaks hangs each one on a thread of spider silk. The longer it has been open, the longer the thread. You see which one it is before you've read a word. What you do about it is up to you. Often the right answer is nothing.
+Apps stay open for weeks without anyone noticing. Quitsy hangs each one on a thread of spider silk. The longer it has been open, the longer the thread. You see which one it is before you've read a word. What you do about it is up to you. Often the right answer is nothing.
 
 ## What actually bothers people
 

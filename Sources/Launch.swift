@@ -30,15 +30,15 @@ enum Launch {
     @MainActor static func takeOver() async ->Bool {
         let me=NSRunningApplication.current
         guard let id=me.bundleIdentifier else{return false}
-        #if PIP_TEST
-        guard id=="com.leolty.Pipsqueaks.Takeover" else{return true}
+        #if QUITSY_TEST
+        guard id=="com.leolty.Quitsy.Takeover" else{return true}
         #endif
         let others=NSRunningApplication.runningApplications(withBundleIdentifier:id).filter{
             $0.processIdentifier != me.processIdentifier && !$0.isTerminated
         }
         // Resolve simultaneous launches in start order, never by version.
         for app in others {
-            #if PIP_TEST
+            #if QUITSY_TEST
             guard app.bundleURL?.standardizedFileURL.path.hasSuffix("/work/native/takeover/Old.app")==true else{return false}
             #endif
             if let a=app.launchDate,let b=me.launchDate,a>b || (a==b && app.processIdentifier>me.processIdentifier){return false}
@@ -54,7 +54,7 @@ enum Launch {
     // Observation only. Runs after startup in a renamed release copy,
     // never for the shipped identifier. No inventory or journal contents.
     @MainActor static func reportIfRequested(_ inspect:@escaping @MainActor ()->(NSStatusItem?,NSWindow?,Bool)) {
-        guard Bundle.main.bundleIdentifier?.hasPrefix("com.leolty.Pipsqueaks.ReleaseCheck.")==true,
+        guard Bundle.main.bundleIdentifier?.hasPrefix("com.leolty.Quitsy.ReleaseCheck.")==true,
               let home=ProcessInfo.processInfo.environment["CFFIXED_USER_HOME"],
               home.hasSuffix("/home") else{return}
         for ms in [300,1100,2700] {

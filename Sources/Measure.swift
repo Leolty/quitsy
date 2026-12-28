@@ -1,4 +1,4 @@
-#if PIP_TEST
+#if QUITSY_TEST
 import AppKit
 struct Measurement {
     var value=rusage_info_v6()

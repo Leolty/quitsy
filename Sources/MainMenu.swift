@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 
 // The menus at the top of the screen, for when it has a window of its own.
 @MainActor enum MainMenu {
-    static func install(_ app:Pipsqueaks){
+    static func install(_ app:Quitsy){
         let bar=NSMenu()
         func menu(_ title:String,_ fill:(NSMenu)->Void)->NSMenu{
             let m=NSMenu(title:title),item=NSMenuItem()
@@ -16,7 +16,7 @@ import Carbon.HIToolbox
         _=menu(Words.title){m in
             _=add(m,"About "+Words.title,#selector(NSApplication.orderFrontStandardAboutPanel(_:)))
             m.addItem(.separator())
-            _=add(m,Words.settings,#selector(Pipsqueaks.openSettings),",",app)
+            _=add(m,Words.settings,#selector(Quitsy.openSettings),",",app)
             m.addItem(.separator())
             _=add(m,"Hide "+Words.title,#selector(NSApplication.hide(_:)),"h")
             _=add(m,"Hide Others",#selector(NSApplication.hideOtherApplications(_:)),"h",nil,[.command,.option])
@@ -26,10 +26,10 @@ import Carbon.HIToolbox
         }
         _=menu("View"){m in
             for (n,o) in Order.asked.enumerated() {
-                add(m,o.label,#selector(Pipsqueaks.askFromMenu(_:)),"\(n+1)",app).tag=n
+                add(m,o.label,#selector(Quitsy.askFromMenu(_:)),"\(n+1)",app).tag=n
             }
             m.addItem(.separator())
-            _=add(m,Words.sample,#selector(Pipsqueaks.sampleMode),"",app)
+            _=add(m,Words.sample,#selector(Quitsy.sampleMode),"",app)
         }
         NSApp.windowsMenu=menu("Window"){m in
             _=add(m,"Close",#selector(NSWindow.performClose(_:)),"w")

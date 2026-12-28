@@ -1,11 +1,11 @@
 import Foundation
 import simd
 
-// Nine natural coats and Pip. The face carries the marking, so it can be
+// Nine natural coats and Bitsy. The face carries the marking, so it can be
 // seen however the head is turned.
 enum Markings {
-    static let coats=10,pip=9
-    static let names=["Rust","Honey","Cream","Cocoa","Silver","Ink","Snow","Oat","Straw","Pip"]
+    static let coats=10,bitsy=9
+    static let names=["Rust","Honey","Cream","Cocoa","Silver","Ink","Snow","Oat","Straw","Bitsy"]
     static let paint:[(main:Int,deep:Int,light:Int)]=[
         (0xa45736,0x582d26,0xffe0b1),(0xce8848,0x653923,0xffedc4),(0xefd7af,0x795039,0xfff6e1),
         (0x56362d,0x271920,0xf7c48e),(0x89929b,0x444757,0xf4f1e9),(0x262732,0x151622,0xffecd0),
@@ -15,9 +15,9 @@ enum Markings {
         smooth(1.25,0.67,sq((u.x-x)/rx)+sq((u.y-y)/ry))
     }
     static func color(_ a:Solid,_ u:V,coat:Int,_ g:Growth)->V{
-        let grown=coat==pip ? mascot(a,u,g):natural(a,u,coat)
+        let grown=coat==bitsy ? mascot(a,u,g):natural(a,u,coat)
         if g.stage>=2 {return grown}
-        let infant=newborn(a,u,down:coat==pip ? 0:coat==4 ? 2:coat%3)
+        let infant=newborn(a,u,down:coat==bitsy ? 0:coat==4 ? 2:coat%3)
         // A cub shows its colours early, and fills them in later.
         if g.stage<=1 {return mix(infant,mix(hex(0xe8ccae),grown,0.665),smooth(0.05,1,g.stage))}
         return mix(mix(hex(0xe8ccae),grown,0.665),grown,g.stage-1)
@@ -126,8 +126,8 @@ enum Markings {
     }
     static func lid(_ u:V,coat:Int,_ g:Growth)->V{
         let p=paint[coat]
-        let tone=coat==pip ? hex(0x97664e):mix(hex(p.main),hex(p.light),0.24)
-        let baby=hex([0xeacc9d,0xc49671,0x999699][coat==pip ? 0:coat==4 ? 2:coat%3])
+        let tone=coat==bitsy ? hex(0x97664e):mix(hex(p.main),hex(p.light),0.24)
+        let baby=hex([0xeacc9d,0xc49671,0x999699][coat==bitsy ? 0:coat==4 ? 2:coat%3])
         return mix(mix(tone,baby,g.baby),hex(0xffefd7),0.14+0.08*u.y)
     }
 }

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds build/Pipsqueaks.app.
+# Builds build/Quitsy.app.
 #
 #   scripts/build.sh          for this Mac
 #   scripts/build.sh --dist   for every Mac, with the disk image and the zip of a release
@@ -14,9 +14,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/environment.sh
-out=${OUT:-build};app="$out/Pipsqueaks.app";id=com.leolty.TheAttic
+out=${OUT:-build};app="$out/Quitsy.app";id=com.leolty.Quitsy
 flags=(-O -enforce-exclusivity=unchecked);archs=("$(uname -m)")
-if [[ -n "${TEST:-}" ]];then app="work/native/meter/$TEST.app";id="com.leolty.Pipsqueaks.$TEST";flags+=(-DPIP_TEST)
+if [[ -n "${TEST:-}" ]];then app="work/native/meter/$TEST.app";id="com.leolty.Quitsy.$TEST";flags+=(-DQUITSY_TEST)
 elif [[ "${1:-}" == --dist ]];then archs=(arm64 x86_64);fi
 
 objects="work/native/release/${TEST:-app}";mkdir -p "$objects"
@@ -29,7 +29,7 @@ for job in "${jobs[@]}";do wait "$job";done
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/Wall"
-lipo -create "${binaries[@]}" -output "$app/Contents/MacOS/Pipsqueaks"
+lipo -create "${binaries[@]}" -output "$app/Contents/MacOS/Quitsy"
 cp App/AppIcon.icns LICENSE "$app/Contents/Resources/"
 cp App/Wall/*.webp "$app/Contents/Resources/Wall/"
 cp App/Info.plist "$app/Contents/Info.plist"
@@ -40,15 +40,15 @@ set_ CFBundleVersion "$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 if [[ -n "${SIGN_IDENTITY:-}" ]];then codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$app"
 else codesign --force --sign - "$app";fi
 codesign --verify --strict "$app"
-echo "Built $app $(cat VERSION) ($(lipo -archs "$app/Contents/MacOS/Pipsqueaks"))"
+echo "Built $app $(cat VERSION) ($(lipo -archs "$app/Contents/MacOS/Quitsy"))"
 [[ "${1:-}" == --dist && -z "${TEST:-}" ]] || exit 0
 
-rm -f "$out"/Pipsqueaks.{dmg,zip}
-ditto -c -k --keepParent --norsrc "$app" "$out/Pipsqueaks.zip"
-if command -v dmgbuild >/dev/null && [[ "$out" == build ]];then dmgbuild -s App/dmg.py Pipsqueaks "$out/Pipsqueaks.dmg" >/dev/null
+rm -f "$out"/Quitsy.{dmg,zip}
+ditto -c -k --keepParent --norsrc "$app" "$out/Quitsy.zip"
+if command -v dmgbuild >/dev/null && [[ "$out" == build ]];then dmgbuild -s App/dmg.py Quitsy "$out/Quitsy.dmg" >/dev/null
 else
   echo "Without dmgbuild the disk image has no background."
-  stage="$(mktemp -d)";ditto "$app" "$stage/Pipsqueaks.app";ln -s /Applications "$stage/Applications"
-  hdiutil create -quiet -volname Pipsqueaks -srcfolder "$stage" -format UDZO "$out/Pipsqueaks.dmg";rm -rf "$stage"
+  stage="$(mktemp -d)";ditto "$app" "$stage/Quitsy.app";ln -s /Applications "$stage/Applications"
+  hdiutil create -quiet -volname Quitsy -srcfolder "$stage" -format UDZO "$out/Quitsy.dmg";rm -rf "$stage"
 fi
-(cd "$out" && shasum -a 256 Pipsqueaks.dmg Pipsqueaks.zip | tee SHA256SUMS)
+(cd "$out" && shasum -a 256 Quitsy.dmg Quitsy.zip | tee SHA256SUMS)

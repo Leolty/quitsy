@@ -25,9 +25,9 @@ jobs:
         if: ${{ !github.event.repository.private }}  # GitHub offers this for public repositories
         with:
           subject-path: |
-            build/Pipsqueaks.dmg
-            build/Pipsqueaks.zip
+            build/Quitsy.dmg
+            build/Quitsy.zip
       - name: Publish
         run: |
           awk -v v="$(cat VERSION)" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > build/notes.md
-          gh release create "$GITHUB_REF_NAME" build/Pipsqueaks.dmg build/Pipsqueaks.zip build/SHA256SUMS --title "Pipsqueaks $(cat VERSION)" --notes-file build/notes.md
+          gh release create "$GITHUB_REF_NAME" build/Quitsy.dmg build/Quitsy.zip build/SHA256SUMS --title "Quitsy $(cat VERSION)" --notes-file build/notes.md

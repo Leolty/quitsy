@@ -24,7 +24,7 @@ reel(){
 }
 jobs=()
 for name in "${want[@]}";do case $name in
-  banner|banner-dark) reel "$name" 1080 58 & jobs+=($!);;
+  banner|banner-dark) reel "$name" 1080 55 & jobs+=($!);;
   coats) reel "$name" 480 52 & jobs+=($!);;
   point|choose|quit|sort|dust|restart) reel "$name" 640 60 & jobs+=($!);;
   ages) for i in 0 1 2 3;do cwebp -quiet -q 86 -m 6 -resize 520 0 "$work/ages/age-$i.png" -o "docs/pictures/age-$i.webp";done;;

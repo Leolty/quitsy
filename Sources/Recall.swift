@@ -4,7 +4,7 @@ import CoreServices
 // When was an app last used, if we weren't there to see it? macOS keeps no
 // public record, but it leaves two traces: the order in which the open apps
 // were last in front, and the day each was last opened. Together they give a
-// good estimate. What Pipsqueaks has seen for itself always comes first.
+// good estimate. What Quitsy has seen for itself always comes first.
 enum Recall {
     struct Trace {var opened:Date?,launched:Date?}
 

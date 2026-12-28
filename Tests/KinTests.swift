@@ -64,7 +64,7 @@ import Foundation
         // Finder can't leave, so it lives here without being asked.
         family=Kin()
         precondition(show(0,[row(1,"com.apple.finder",opened:-9,at:0)])[0].kept)
-        // The same Pipsqueaks restart, but the apps stayed open.
+        // The same Quitsy restart, but the apps stayed open.
         family=Kin(file:url)
         let count=family.album.count
         show(15,[row(9,"B",opened:13.95,at:15),row(8,"A",opened:13.95,at:15)],boot:13.9)

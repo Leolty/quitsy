@@ -1,27 +1,30 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/banner-dark.webp">
-    <img src="docs/pictures/banner.webp" width="880" alt="The name Pipsqueaks hangs from a wooden beam, one letter to a thread of spider silk. A furry jumping spider watches the letters sway, leaps up, bites through the thread of the S and jumps home. A new S comes down in its place.">
-  </picture>
+  <a href="https://leoii22.com/quitsy/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/banner-dark.webp">
+      <img src="docs/pictures/banner.webp" width="880" alt="The name Quitsy hangs from a wooden beam, one letter to a thread of spider silk. A furry jumping spider leaps up and bites through the threads of the Q and the U. A B comes down in their place, and the name is Bitsy. Then the B goes too, and Q and U return.">
+    </picture>
+  </a>
 </p>
 
 <h3 align="center">See what your Mac has been hanging on to.</h3>
 
 <p align="center">Every open app hangs on a thread of spider silk. The longer it’s been open,<br>the longer the thread. A small jumping spider bites through the ones you’re done with.</p>
 
-<p align="center"><a href="https://github.com/Leolty/the-attic/releases/latest/download/Pipsqueaks.dmg"><img src="docs/pictures/download.png" width="256" alt="Download for Mac"></a></p>
+<p align="center"><a href="https://github.com/Leolty/quitsy/releases/latest/download/Quitsy.dmg"><img src="docs/pictures/download.png" width="256" alt="Download for Mac"></a></p>
 
-<p align="center">macOS 14 or later · Apple silicon and Intel · 3 MB · no account, no network, no permissions</p>
+<p align="center"><a href="https://leoii22.com/quitsy/"><b>Try it in your browser</b></a> · macOS 14 or later · Apple silicon and Intel · free</p>
 
 <p align="center">
-  <a href="https://github.com/Leolty/the-attic/actions/workflows/test.yml"><img src="https://github.com/Leolty/the-attic/actions/workflows/test.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="https://github.com/Leolty/quitsy/releases/latest"><img src="https://img.shields.io/github/v/release/Leolty/quitsy?label=release&style=flat-square&labelColor=3b2a1e&color=7f8f80" alt="Latest release"></a>
+  <a href="https://github.com/Leolty/quitsy/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/Leolty/quitsy/test.yml?branch=main&label=tests&style=flat-square&labelColor=3b2a1e" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7f8f80?style=flat-square&labelColor=3b2a1e" alt="MIT License"></a>
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/built_by-Claude_Code_%C2%B7_Opus_5.6-7f8f80?style=flat-square&labelColor=3b2a1e&logo=claude&logoColor=white" alt="Built by Claude Code, Opus 5.6"></a>
 </p>
 
 A Mac can go weeks without a restart. The Dock tells you which apps are open, but it gives the same little dot to the one you opened ten seconds ago and the one you forgot about last month.
 
-<p align="center"><img src="docs/pictures/window.webp" width="760" alt="Pipsqueaks’ window. Twenty-two app icons hang from a beam, the longest threads on the left, with pencil marks on the wall for one, two and three months. Below them: Messages, 104 days, Quit. A furry brown spider sits on the shelf."></p>
+<p align="center"><img src="docs/pictures/window.webp" width="760" alt="Quitsy’s window. Twenty-two app icons hang from a beam, the longest threads on the left, with pencil marks on the wall for one, two and three months. Below them: Messages, 104 days, Quit. A furry brown spider sits on the shelf."></p>
 
 **One rule: the lowest one, far left, is the answer.** You can see it before you’ve read a word.
 
@@ -46,7 +49,9 @@ A Mac can go weeks without a restart. The Dock tells you which apps are open, bu
 
 ## Who lives here
 
-One spider. It doesn’t stand for any of your apps. It’s as old as the time since your Mac last restarted.
+**Bitsy**, named after the spider in the song that climbs up, gets washed out and climbs up again. On a Mac, that’s a restart: the wall is cleared, and somebody new comes down on a thread.
+
+There is only ever one spider, and it doesn’t stand for any of your apps. It’s as old as the time since your Mac last restarted.
 
 <table>
   <tr>
@@ -57,7 +62,7 @@ One spider. It doesn’t stand for any of your apps. It’s as old as the time s
   </tr>
 </table>
 
-There are ten coats, and each restart brings a different one. Or pick your favourite, and keep it a baby for ever if you like.
+There are ten coats. Bitsy wears the brown one, and each restart brings a different one. Or pick your favourite, and keep it a baby for ever if you like.
 
 <p align="center"><img src="docs/pictures/coats.webp" width="420" alt="The same spider in ten coats, one after another: brown, rust, honey, cream, cocoa, silver, ink, snow, oat and straw."></p>
 
@@ -81,26 +86,26 @@ The light follows the time of day unless you choose otherwise.
 
 ## Installing
 
-1. Open [Pipsqueaks.dmg](https://github.com/Leolty/the-attic/releases/latest/download/Pipsqueaks.dmg) and drag Pipsqueaks into your Applications folder.
-2. Open Pipsqueaks. The first time, macOS says that it can’t check the app. Click **Done**.
+1. Open [Quitsy.dmg](https://github.com/Leolty/quitsy/releases/latest/download/Quitsy.dmg) and drag Quitsy into your Applications folder.
+2. Open Quitsy. The first time, macOS says that it can’t check the app. Click **Done**.
 3. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once.
 
-macOS asks because Pipsqueaks isn’t notarized by Apple, which requires a paid developer membership. [Apple explains the steps here](https://support.apple.com/102445). If you would rather not override the check, you can [build the app yourself](#building-it-yourself).
+macOS asks because Quitsy isn’t notarized by Apple, which requires a paid developer membership. [Apple explains the steps here](https://support.apple.com/102445). If you would rather not override the check, you can [build the app yourself](#building-it-yourself).
 
-Opened by hand, Pipsqueaks has a window and a place in the Dock. Close the window and it lives on as two eyes in the menu bar. Click them for a quick look.
+Opened by hand, Quitsy has a window and a place in the Dock. Close the window and it lives on as two eyes in the menu bar. Click them for a quick look.
 
 ## Where the numbers come from
 
 - **Time open** is counted from the app’s start, sleep included. Apps that tie are ordered by which has gone unused the longest.
-- **Last used** means last in front. While Pipsqueaks runs, it notes this itself. For the time before, macOS has no public record, so Pipsqueaks combines two traces: the order in which your apps were last in front, and the day each was last opened. Those times say “about”. An app you only ever switch to may have been used more recently than that.
+- **Last used** means last in front. While Quitsy runs, it notes this itself. For the time before, macOS has no public record, so Quitsy combines two traces: the order in which your apps were last in front, and the day each was last opened. Those times say “about”. An app you only ever switch to may have been used more recently than that.
 - **Memory** is the footprint of the app and the helper processes it started. **CPU** is a share of the whole Mac, slightly smoothed. Neither is measured while the window is closed.
 - **Finder** isn’t on the wall, because it can’t be quit.
 
-Pipsqueaks doesn’t tell you to quit anything, and it doesn’t claim that quitting makes a Mac faster. It usually doesn’t.
+Quitsy doesn’t tell you to quit anything, and it doesn’t claim that quitting makes a Mac faster. It usually doesn’t.
 
 ## Privacy
 
-It asks for no permissions and never goes online. What it notes about your apps stays in `~/Library/Application Support/Pipsqueaks` on your Mac.
+There is no account. Quitsy asks for no permissions and never goes online. What it notes about your apps stays in `~/Library/Application Support/Quitsy` on your Mac.
 
 ## What it costs
 
@@ -121,9 +126,9 @@ These are the app’s own numbers. Showing any animation also gives macOS’s wi
 You need macOS 14 or later and Swift 6.1 or later. The Command Line Tools are enough; Xcode is not required.
 
 ```sh
-git clone https://github.com/Leolty/the-attic.git
-cd the-attic
-scripts/build.sh          # makes build/Pipsqueaks.app
+git clone https://github.com/Leolty/quitsy.git
+cd quitsy
+scripts/build.sh          # makes build/Quitsy.app
 scripts/test.sh           # runs the tests
 ```
 
@@ -139,6 +144,8 @@ No video, no sprites, no game engine. Everything you see move is worked out and 
 | `Stage`, `Shaders`, `SceneShaders` | The picture, drawn with Metal. |
 | `Inventory`, `Visits`, `Usage`, `Recall`, `Kin` | What’s open, since when, last used when, and how much it takes. |
 | `Home`, `App`, `SettingsWindow` | The window and everything around it. |
+
+The [web page](https://leoii22.com/quitsy/) has the same wall and the same spider, written again for the browser with WebGL. It’s in [`docs`](docs), without a framework or a build step. The wall itself is a picture that [`Tools/wall.cpp`](Tools/wall.cpp) works out ray by ray. The pictures on this page are drawn by the app’s own code, with `scripts/pictures.sh`.
 
 [Motivation](docs/Motivation.md) explains who this is for and why there’s a spider in it. Bug reports, ideas and new coats are welcome: [Contributing](CONTRIBUTING.md) has the details, and the [changelog](CHANGELOG.md) lists what’s new.
 

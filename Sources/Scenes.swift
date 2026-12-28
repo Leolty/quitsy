@@ -2,8 +2,8 @@ import AppKit
 
 // Only in test builds: scripted visits to the real window, for checks,
 // measurements and pictures. It can't quit anything but two fixtures.
-#if PIP_TEST
-extension Pipsqueaks {
+#if QUITSY_TEST
+extension Quitsy {
     func measure() async {
         func wait(_ ms:UInt64)async{try? await Task.sleep(nanoseconds:ms*1_000_000)}
         // Wait for the thing itself, so a busy Mac can't fail this.
@@ -58,7 +58,7 @@ extension Pipsqueaks {
                 check(c.allSatisfy{$0.center.x>0 && $0.center.x<760 && $0.center.y<410},"outside the wall")
                 same(o.label)
             }
-            sortBy(.open);check(meter==nil)
+            sortBy(.open);check(meter==nil);await wait(1500)
             let third=home!.rows[min(2,home!.rows.count-1)].id
             home!.select(third);update();check(home!.subject?.id==third);same("a choice stays chosen")
             let c=home!.stage!.cord(home!.rows[0].id)!,spot=Point(x:CGFloat(c.center.x),y:CGFloat(c.center.y))

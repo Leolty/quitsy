@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quitsy: see what your Mac has been hanging on to</title>
+<meta name="description" content="Every open app hangs on a thread of spider silk. The longer it’s been open, the longer the thread. A small jumping spider bites through the ones you’re done with. Free and open source, for Mac.">
+<meta name="theme-color" content="#4e3d31">
+<link rel="canonical" href="https://leoii22.com/quitsy/">
+<link rel="icon" href="page/icon.png">
+<link rel="apple-touch-icon" href="page/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://leoii22.com/quitsy/">
+<meta property="og:title" content="Quitsy: see what your Mac has been hanging on to">
+<meta property="og:description" content="Every open app hangs on a thread of spider silk. A small jumping spider bites through the ones you’re done with. Try it on the page.">
+<meta property="og:image" content="https://leoii22.com/quitsy/page/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="page/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="page/page.css">
+<link rel="modulepreload" href="page/stage.js">
+<link rel="modulepreload" href="page/life.js">
+<link rel="modulepreload" href="page/body.js">
+<link rel="modulepreload" href="page/shaders.js">
+<script>
+{ const h = new Date().getHours(), r = document.documentElement; r.dataset.hour = h >= 7 && h < 16 ? 0 : h >= 16 && h < 19 ? 1 : 2; r.classList.add('live'); }
+</script>
+<script type="module" src="page/page.js" onerror="document.documentElement.classList.remove('live')"></script>
+</head>
+<body>
+
+<header class="top">
+  <a class="plain" href="https://github.com/Leolty/quitsy">Source on GitHub</a>
+  <div class="hours" id="hours" role="radiogroup" aria-label="Light">
+    <button type="button" role="radio" data-hour="0">Day</button><button type="button" role="radio" data-hour="1">Sunset</button><button type="button" role="radio" data-hour="2">Night</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero wide" id="hero">
+    <div class="sky"></div><canvas id="letters" aria-hidden="true"></canvas>
+    <img class="still" src="pictures/banner.webp" alt="">
+    <h1 class="hidden">Quitsy</h1>
+    <div class="board">
+      <p class="lead">See what your Mac has been hanging on to.</p>
+      <p class="more">Every open app hangs on a thread of spider silk. The longer it’s been open, the longer the thread. A small jumping spider bites through the ones you’re done with.</p>
+      <p class="buy"><a class="button" data-download href="https://github.com/Leolty/quitsy/releases/latest/download/Quitsy.dmg">Download for Mac</a><span>Free and open source.<br>macOS 14 or later, Apple silicon and Intel.</span></p>
+    </div>
+    <p class="hint" id="hint" aria-live="polite">Click a letter.</p>
+  </section>
+
+  <section class="page" id="wall">
+    <h2>The longest thread is the answer</h2>
+    <p class="say">You know which one it is before you’ve read a word. This wall belongs to somebody who opens a lot and closes little. Go on, tidy up for them.</p>
+    <div class="window" id="window">
+      <canvas id="apps" aria-hidden="true"></canvas>
+      <img class="still" src="pictures/window.webp" loading="lazy" alt="Quitsy’s window: app icons on threads of different lengths, and a furry spider below them.">
+      <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="beam" id="orders" role="radiogroup" aria-label="Sort by"></div>
+      <ul class="hidden" id="names"></ul>
+      <div class="tag" id="tag" aria-hidden="true"><b></b><span></span></div>
+      <div class="answer" id="answer" aria-live="polite"><p class="name"><canvas id="badge" width="66" height="66" aria-hidden="true"></canvas><b></b></p><p class="big"></p><p class="fact"></p></div>
+      <button type="button" class="quit" id="quit">Quit</button>
+      <p class="uptime" id="uptime"></p>
+    </div>
+    <dl class="three">
+      <div><dt>Forgotten ones gather silk</dt><dd>After two weeks without use, dust settles on an app and silk winds around it. You choose how long that takes, or that it never happens.</dd></div>
+      <div><dt>Quit is an ordinary quit</dt><dd>The app can still ask you to save. If it stays open, its thread stays up, and the spider goes home.</dd></div>
+      <div><dt>It says “about” when it’s guessing</dt><dd>macOS keeps no public record of when you last used an app. Quitsy notes it from the day you install it, and estimates what came before.</dd></div>
+    </dl>
+  </section>
+
+  <section class="who wide" id="bitsy">
+    <div class="sky"></div><canvas id="spider" role="img" aria-label="Bitsy, a furry jumping spider with two very large eyes"></canvas><div class="dark" id="dark"></div>
+    <img class="still" src="pictures/age-2.webp" loading="lazy" alt="Bitsy, a furry jumping spider with two very large eyes">
+    <div class="about">
+      <h2>This is Bitsy</h2>
+      <p>Named after the spider in the song. It climbs up, it’s washed out, and it climbs up again.</p>
+      <p>On a Mac, that’s a restart. The wall is cleared, and somebody new comes down on a thread. Then it grows up, for as long as your Mac stays on.</p>
+    </div>
+    <div class="board controls">
+      <div class="pick" id="ages" role="radiogroup" aria-label="Age"></div>
+      <div class="pick coats" id="coats" role="radiogroup" aria-label="Coat"></div>
+      <button type="button" class="button" id="restart">Restart</button>
+    </div>
+  </section>
+
+  <section class="page" id="manners">
+    <h2>A quiet lodger</h2>
+    <dl class="four">
+      <div><dt>It never scolds</dt><dd>No red, no badges, no “recommended”. It doesn’t say that quitting makes a Mac faster, because it usually doesn’t. What you do about it is up to you.</dd></div>
+      <div><dt>It minds its own business</dt><dd>No account, no permissions to grant, and it never goes online. What it notes about your apps stays on your Mac.</dd></div>
+      <div><dt>It takes up little room</dt><dd>Waiting in the menu bar, it needs 14 MB of memory and less than 0.1% of one CPU core. When its window is covered, it stops drawing.</dd></div>
+      <div><dt>It isn’t a video</dt><dd>More than a hundred thousand hairs, 36 soft shapes and every thread are worked out as you watch, in the app and on this page. That’s why it can look at you.</dd></div>
+    </dl>
+  </section>
+
+  <section class="get" id="get">
+    <div class="inner"><h2>Get it</h2><p class="started" id="started" role="status"></p></div>
+    <div class="rail"></div>
+    <div class="inner">
+      <ol>
+        <li><i></i><div><p><a class="button" data-download href="https://github.com/Leolty/quitsy/releases/latest/download/Quitsy.dmg">Download for Mac</a></p><p>Then drag Quitsy into your Applications folder.</p></div></li>
+        <li><i></i><div><p><b>Open Quitsy</b></p><p>The first time, macOS says that it can’t check the app. Click <b>Done</b>.</p></div></li>
+        <li><i></i><div><p><b>Tell macOS that it’s fine</b></p><p>Open <b>System Settings</b>, then <b>Privacy &amp; Security</b>. Scroll down and click <b>Open Anyway</b>. You only do this once.</p></div></li>
+      </ol>
+      <p class="why">Apple checks apps only for developers with a paid membership, and Quitsy doesn’t have one. GitHub builds every release from the public source code. You can also <a href="https://github.com/Leolty/quitsy#building-it-yourself">build it yourself</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Built by <a href="https://claude.com/claude-code">Claude Code</a> (Opus 5.6), directed by <a href="https://github.com/Leolty">Leolty</a>. <a href="https://github.com/Leolty/quitsy">Source on GitHub</a>, MIT License.</p>
+  <p>From the same house: <a href="https://leoii22.com/purrsor/">Purrsor</a>, a cat that chases your mouse pointer.</p>
+</footer>
+</body>
+</html>
