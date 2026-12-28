@@ -1,72 +1,149 @@
-<p align="center"><img src="previews/Meet-Pip.gif" width="842" alt="Blueberry peeks, Apricot sends up little hearts, and Cocoa adjusts tiny glasses."></p>
-<h1 align="center">The Attic</h1>
-<p align="center">The longer you leave an app alone, the more web it collects.<br>Give Pip a poke to find the one you forgot.</p>
-<p align="center"><b>Private Mac preview · 0.2.0</b></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/banner-dark.webp">
+    <img src="docs/pictures/banner.webp" width="880" alt="The name Pipsqueaks hangs from a wooden beam, one letter to a thread of spider silk. A furry jumping spider watches the letters sway, leaps up, bites through the thread of the S and jumps home. A new S comes down in its place.">
+  </picture>
+</p>
 
-<p align="center"><img src="previews/Tour.gif" width="510" alt="Pip plucks Calculator’s thread. The memory view ranks running apps and filters out recently used ones."></p>
+<h3 align="center">See what your Mac has been hanging on to.</h3>
 
-The walkthrough and screenshots use sample activity, resource figures and folder names. The Mac app reads your own running apps locally.
+<p align="center">Every open app hangs on a thread of spider silk. The longer it’s been open,<br>the longer the thread. A small jumping spider bites through the ones you’re done with.</p>
 
-## Three things to try
+<p align="center"><a href="https://github.com/Leolty/the-attic/releases/latest/download/Pipsqueaks.dmg"><img src="docs/pictures/download.png" width="256" alt="Download for Mac"></a></p>
 
-1. **Poke Pip.** Watch a paw pull a thread to a forgotten app. Before Pip has enough observations, a poke finds a long-running app. Hold the pointer over an icon to part its web and see exact timestamps.
-2. **Find a heavy app you’ve left behind.** Click **Memory** or **CPU**, then **Away 15m+**. Poke Pip to highlight the largest reading among those apps. Click an app to visit it. Its **•••** menu can show it in Finder or request a normal quit after confirmation.
-3. **Rub Pip’s head** back and forth. Try the same poke on a sprout and an elder. **Dress Pip** previews all four ages and lets you choose an Apricot, Blueberry or Cocoa coat.
+<p align="center">macOS 14 or later · Apple silicon and Intel · 3 MB · no account, no network, no permissions</p>
 
-<p align="center"><img src="previews/Attic.png" width="490" alt="An elderly Pip wearing glasses guards ten real Mac icons."></p>
+<p align="center">
+  <a href="https://github.com/Leolty/the-attic/actions/workflows/test.yml"><img src="https://github.com/Leolty/the-attic/actions/workflows/test.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7f8f80?style=flat-square&labelColor=3b2a1e" alt="MIT License"></a>
+  <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/built_by-Claude_Code_%C2%B7_Opus_5.6-7f8f80?style=flat-square&labelColor=3b2a1e&logo=claude&logoColor=white" alt="Built by Claude Code, Opus 5.6"></a>
+</p>
 
-## How a web grows
+A Mac can go weeks without a restart. The Dock tells you which apps are open, but it gives the same little dot to the one you opened ten seconds ago and the one you forgot about last month.
 
-Pip ages with time since your Mac last restarted, including sleep. A tiny sprout grows in stages at one day, seven days and thirty days. The wardrobe previews other ages without changing the clock.
+<p align="center"><img src="docs/pictures/window.webp" width="760" alt="Pipsqueaks’ window. Twenty-two app icons hang from a beam, the longest threads on the left, with pencil marks on the wall for one, two and three months. Below them: Messages, 104 days, Quit. A furry brown spider sits on the shelf."></p>
 
-<p align="center"><img src="previews/Growth.png" width="790" alt="Pip in three coats at four ages, from a sprout to an elder wearing glasses."></p>
+**One rule: the lowest one, far left, is the answer.** You can see it before you’ve read a word.
 
-The **Open** label measures this running instance of the app. The line below measures time since it left the foreground. Background music can be playing even when the player has a web. The first corner appears after 15 minutes. It spreads after an hour, six hours, a day and a week. Bringing the app forward clears it.
+## What it does
 
-**Not seen yet** means Pip hasn’t seen the app in front. After a minute, **Away ≥ 1m** gives the lower bound. We only know the exact departure after observing a switch. Closing the panel keeps observing. Quitting The Attic clears the observations.
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/pictures/point.webp" width="400" alt=""><br><b>Point</b><br>a thread sways, and the spider looks where you look</td>
+    <td align="center" width="50%"><img src="docs/pictures/choose.webp" width="400" alt=""><br><b>Click</b><br>a tug, and a gleam runs up the silk</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/pictures/quit.webp" width="400" alt=""><br><b>Quit</b><br>it leaps up, holds on and bites through</td>
+    <td align="center"><img src="docs/pictures/sort.webp" width="400" alt=""><br><b>Ask something else</b><br>time open, last used, memory or CPU</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/pictures/dust.webp" width="400" alt=""><br><b>Forget one for two weeks</b><br>it gathers dust and silk</td>
+    <td align="center"><img src="docs/pictures/restart.webp" width="400" alt=""><br><b>Restart your Mac</b><br>somebody new comes down on a thread</td>
+  </tr>
+</table>
 
-## What’s using resources?
+**Quit** is an ordinary quit. The app can still ask you to save, and if it stays open, its thread stays up. The arrow keys choose, <kbd>1</kbd> to <kbd>4</kbd> change the question, and a double-click takes you to the app.
 
-<table><tr>
-<td width="50%"><img src="previews/Memory.png" alt="Estimated physical footprint for each app, with its helper count and time away."></td>
-<td width="50%"><img src="previews/CPU.png" alt="Live CPU ranking with a short activity trace for each app."></td>
-</tr></table>
+## Who lives here
 
-- **Memory** estimates physical footprint, including readable child processes. Bars compare the apps in the current list. Memory released after quitting can differ from that figure.
-- **CPU** compares consecutive samples every 2.5 seconds. One busy core reads 100%. A multi-core workload can go higher. The trace shows up to about 55 seconds. The order stays still while you point at a row.
-- **N/A** means there’s no usable reading. An asterisk flags partial coverage. Helpers running as independent system services may be missed. The list covers ordinary Dock apps, so the numbers don't add up to a whole-system total.
-- **Storage** counts allocated file blocks under a folder you choose, or under Applications. It lists up to 120 entries, largest first. Click a folder to go inside, or use ↗ to reveal an item in Finder. The scan skips symbolic links, inaccessible items, other volumes and dataless placeholders. Hard links are counted once. Shared blocks and APFS clones can affect totals. The scan is read-only. Removing files is a separate decision in Finder.
+One spider. It doesn’t stand for any of your apps. It’s as old as the time since your Mac last restarted.
 
-<table><tr>
-<td width="50%"><img src="previews/Storage.png" alt="Example storage scan with a ranked list of folders."></td>
-<td width="50%"><img src="previews/Wardrobe.png" alt="Previewing Blueberry Pip in bloom."></td>
-</tr></table>
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/pictures/age-0.webp" width="190" alt="A round, pale baby spider with huge eyes"><br><b>Just restarted</b></td>
+    <td align="center" width="25%"><img src="docs/pictures/age-1.webp" width="190" alt="A young spider, a little darker"><br><b>Two weeks</b></td>
+    <td align="center" width="25%"><img src="docs/pictures/age-2.webp" width="190" alt="A grown spider with a striped forehead"><br><b>Six weeks</b></td>
+    <td align="center" width="25%"><img src="docs/pictures/age-3.webp" width="190" alt="An old spider with a white moustache and bushy eyebrows"><br><b>Seven months</b></td>
+  </tr>
+</table>
 
-## Run on your Mac
+There are ten coats, and each restart brings a different one. Or pick your favourite, and keep it a baby for ever if you like.
 
-The preview targets macOS 14 or later. Build for your Mac’s architecture with the Apple Command Line Tools and Swift 6. The local app is ad-hoc signed and hasn’t been notarized.
+<p align="center"><img src="docs/pictures/coats.webp" width="420" alt="The same spider in ten coats, one after another: brown, rust, honey, cream, cocoa, silver, ink, snow, oat and straw."></p>
+
+## Make it yours
+
+<table>
+  <tr>
+    <td width="46%"><img src="docs/pictures/settings.webp" width="380" alt="Settings. A portrait of the spider with arrows to change its coat, then its age, the question the wall opens on, movement, light and when silk gathers."></td>
+    <td>
+      <b>The spider:</b> its coat, and whether it grows old.<br><br>
+      <b>The wall:</b> which question comes first, how much everything moves, the light, and when silk gathers.<br><br>
+      <b>Left out:</b> right-click an app that’s always open on purpose, and it no longer hangs on the wall.<br><br>
+      <b>The rest:</b> start at login, and <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>O</kbd> to open it from anywhere.
+    </td>
+  </tr>
+</table>
+
+The light follows the time of day unless you choose otherwise.
+
+<p align="center"><img src="docs/pictures/sunset.webp" width="400" alt="The wall at sunset, sorted by last use"> <img src="docs/pictures/night.webp" width="400" alt="The wall by moonlight and a lamp"></p>
+
+## Installing
+
+1. Open [Pipsqueaks.dmg](https://github.com/Leolty/the-attic/releases/latest/download/Pipsqueaks.dmg) and drag Pipsqueaks into your Applications folder.
+2. Open Pipsqueaks. The first time, macOS says that it can’t check the app. Click **Done**.
+3. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once.
+
+macOS asks because Pipsqueaks isn’t notarized by Apple, which requires a paid developer membership. [Apple explains the steps here](https://support.apple.com/102445). If you would rather not override the check, you can [build the app yourself](#building-it-yourself).
+
+Opened by hand, Pipsqueaks has a window and a place in the Dock. Close the window and it lives on as two eyes in the menu bar. Click them for a quick look.
+
+## Where the numbers come from
+
+- **Time open** is counted from the app’s start, sleep included. Apps that tie are ordered by which has gone unused the longest.
+- **Last used** means last in front. While Pipsqueaks runs, it notes this itself. For the time before, macOS has no public record, so Pipsqueaks combines two traces: the order in which your apps were last in front, and the day each was last opened. Those times say “about”. An app you only ever switch to may have been used more recently than that.
+- **Memory** is the footprint of the app and the helper processes it started. **CPU** is a share of the whole Mac, slightly smoothed. Neither is measured while the window is closed.
+- **Finder** isn’t on the wall, because it can’t be quit.
+
+Pipsqueaks doesn’t tell you to quit anything, and it doesn’t claim that quitting makes a Mac faster. It usually doesn’t.
+
+## Privacy
+
+It asks for no permissions and never goes online. What it notes about your apps stays in `~/Library/Application Support/Pipsqueaks` on your Mac.
+
+## What it costs
+
+An app about things left running should cost next to nothing while it’s left running. Measured on an M1 Pro:
+
+| | Memory | One CPU core | Power |
+| --- | --: | --: | --: |
+| In the menu bar, not opened yet | 14 MB | under 0.1% | under 1 mW |
+| In the menu bar, after you close it | 41 MB | under 0.1% | under 1 mW |
+| Open, with 22 real apps on the wall | 116 MB | 2–4% | 9–28 mW |
+| Open, following your pointer | 117 MB | 10% | 42 mW |
+| Open, with Reduce Motion on | 60 MB | under 0.1% | under 1 mW |
+
+These are the app’s own numbers. Showing any animation also gives macOS’s window server some work. When the window is covered, or **Reduce Motion** is on and nothing changes, nothing is drawn.
+
+## Building it yourself
+
+You need macOS 14 or later and Swift 6.1 or later. The Command Line Tools are enough; Xcode is not required.
 
 ```sh
-scripts/build.sh
-open "build/The Attic.app"
+git clone https://github.com/Leolty/the-attic.git
+cd the-attic
+scripts/build.sh          # makes build/Pipsqueaks.app
+scripts/test.sh           # runs the tests
 ```
 
-Use `--args --quiet` after the open command for a menu bar launch with the panel closed. Click the hanging spider to open it again. Escape dismisses the panel. Right-click an app for actions. The three dots in the attic open the guide and **Quit The Attic**.
+## How it works
 
-No account, network service or activity database. The app listens to workspace events and reads app icons and launch dates. It samples resources only in the Memory and CPU views. The renderer pauses when the panel closes. No login item is installed. The local checkout remembers just the coat number in the ignored build directory. Standalone copies keep the coat in memory.
+No video, no sprites, no game engine. Everything you see move is worked out and drawn as it happens.
 
-## How it's made
+| Files in [`Sources`](Sources) | What they are |
+| --- | --- |
+| `Anatomy`, `Markings`, `Fur`, `Animal` | The spider. A skeleton of 36 soft shapes, ten coats, and about 130,000 hairs that grow out of them and trail behind when it moves. |
+| `Resident` | What it does and when: springs for its body, feet that stay where they were put, and a jump that is a real throw. |
+| `Cord` | One thread. Thirteen points and a weight, worked out 240 times a second until it hangs still. |
+| `Stage`, `Shaders`, `SceneShaders` | The picture, drawn with Metal. |
+| `Inventory`, `Visits`, `Usage`, `Recall`, `Kin` | What’s open, since when, last used when, and how much it takes. |
+| `Home`, `App`, `SettingsWindow` | The window and everything around it. |
 
-[AppKit](Sources/main.swift) manages a nonactivating panel with local WebKit content. [Inventory](Sources/Inventory.swift) checks Launch Services, then process birth time as needed. [Visits](Sources/Visits.swift) keeps each live app’s last observed departure. [Usage](Sources/Usage.swift) groups child processes and compares Mach time counters. [Storage](Sources/Storage.swift) walks directory metadata without opening files for reading.
+[Motivation](docs/Motivation.md) explains who this is for and why there’s a spider in it. Bug reports, ideas and new coats are welcome: [Contributing](CONTRIBUTING.md) has the details, and the [changelog](CHANGELOG.md) lists what’s new.
 
-[Pip](Assets/pip.js) is drawn in code. The [fibre painter](study/coats.cjs) caches the fur materials. The head, eyelids, limbs, sprout and paws are animated in real time. The [room](Assets/room.js), [webs](Assets/ui.js) and [gestures](Assets/live.js) use the same local scene for the app and the screen studies. Reduce Motion is supported.
+## Credits
 
-## Checks and previews
+Designed and written by [Claude Code](https://claude.com/claude-code) (Opus 5.6), directed by [Leolty](https://github.com/Leolty). [MIT License](LICENSE).
 
-- `scripts/test.sh` runs the clock, CPU, memory, storage and native panel checks. Only aggregate counts are printed.
-- `scripts/switch-test.sh` briefly opens two temporary apps inside the project and uses them to check switching and normal termination.
-- `node Tests/Scene.cjs` exercises the scene with 0, 1, 5 and 40 apps, filters, folder controls and wardrobe actions. This optional test uses Playwright with Chromium. Set `CHROME` for a custom executable.
-- The scripts in `study/` use synthetic observations for screenshots. Run `bash study/icons.sh` to obtain the icons from installed apps. The ten-app fixture uses Safari, Terminal, Notes, Slack, Music, Mail, Messages, Photos, Preview and Calculator. `node study/tour.cjs` and `python3 study/tour.py` make the walkthrough with Playwright and Pillow.
-- `scripts/package.sh` stages a fresh signed bundle and ZIP under the project. Test builds and temporary files stay under `work/`.
-
-Keep this preview private. The original character study used a supplied screenshot as a visual reference. Revisit the character design before any public release. App icons belong to their respective owners.
+The app icons in the pictures belong to Apple.

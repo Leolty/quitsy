@@ -1,6 +1,5 @@
-work/
 .DS_Store
+/build/
+/work/
 .build/
-build/
 .swiftpm/
-study/mock.html

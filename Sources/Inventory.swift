@@ -1,17 +1,35 @@
 import AppKit
 import Darwin
 
-struct Tile: Encodable {
+struct Tile {
     let id: Int
     let name: String
     let age: TimeInterval?
     let front: Bool
-    let away: TimeInterval?
-    let min: TimeInterval
-    let icon: String?
+    var away: TimeInterval?
+    var min: TimeInterval
+    var guess: TimeInterval? = nil   // the likely time since it was last used, if nobody saw it
+    let key: String
+    let process: pid_t
+    var coat = 0
+    var asleep = false
+    var use: AppUse? = nil
+    var kind = 0
+    var born: Date?
+    var kept = false
+    var launch: Date?
+    var colors = [Int]()
+    static func protected(_ key:String)->Bool {
+        // These system surfaces normally run outside the regular Dock list.
+        ["com.apple.finder","com.apple.dock","com.apple.systemuiserver","com.apple.controlcenter","com.apple.windowmanager","com.apple.loginwindow","com.apple.windowserver"].contains(key.lowercased())
+    }
+    // Time since it was last used, as well as we know.
+    var idle:TimeInterval? {front ? 0:away ?? guess.map{Swift.max($0,min)}}
+    var guessed:Bool {!front && away==nil && guess != nil}
+    var canQuit:Bool { !Self.protected(key) }
 }
 
-struct Snapshot: Encodable {
+struct Snapshot {
     let days: Double?
     let apps: [Tile]
     let reduce: Bool
@@ -24,8 +42,7 @@ final class Inventory: NSObject {
     private var dates: [Int: Date] = [:]
     private var counter = 0
     private var visits = Visits()
-    private var sent = Set<Int>()
-    var changed: () -> Void = {}
+    var changed: (Bool) -> Void = { _ in }
 
     static func bootTime() -> Date? {
         var value = timeval()
@@ -60,7 +77,6 @@ final class Inventory: NSObject {
         if let id = sessions.removeValue(forKey: app) {
             dates[id] = nil
             visits.end(id)
-            sent.remove(id)
         }
     }
 
@@ -86,49 +102,34 @@ final class Inventory: NSObject {
             default: _ = observe(app, now)
             }
         } else { reconcile(now) }
-        changed()
+        changed(n.name == NSWorkspace.didActivateApplicationNotification)
     }
 
     private func reconcile(_ now: Date) {
         let current = Set(workspace.runningApplications.filter { $0.activationPolicy == .regular && !$0.isTerminated })
-        for app in sessions.keys where !current.contains(app) { forget(app) }
-        for app in current { _ = observe(app, now) }
+        // Dock policy changes and temporary list omissions are not exits.
+        for app in sessions.keys where app.isTerminated { forget(app) }
+        for app in current.sorted(by: { $0.processIdentifier < $1.processIdentifier }) { _ = observe(app, now) }
         visits.focus(workspace.frontmostApplication.flatMap { observe($0, now) }, at: now)
     }
 
+    var running:[NSRunningApplication] {Array(sessions.keys)}
     func app(for id: Int) -> NSRunningApplication? {
         sessions.first { $0.value == id && !$0.key.isTerminated }?.key
     }
 
-    private func bitmap(_ app: NSRunningApplication) -> String? {
-        guard let image = app.icon ?? NSImage(named: NSImage.applicationIconName),
-              let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 144, pixelsHigh: 144,
-                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
-              let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return nil }
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = context
-        context.imageInterpolation = .high
-        image.draw(in: NSRect(x: 0, y: 0, width: 144, height: 144))
-        NSGraphicsContext.restoreGraphicsState()
-        guard let data = bitmap.representation(using: .png, properties: [:]) else { return nil }
-        return "data:image/png;base64," + data.base64EncodedString()
-    }
-
-    func resetIcons() { sent.removeAll() }
-    func snapshot() -> Snapshot {
+    func snapshot(sync:Bool=true) -> Snapshot {
         let now = Date()
-        reconcile(now)
-        let apps = sessions.map { app, id in
+        if sync {reconcile(now)}
+        let apps = sessions.map { app, id -> Tile in
             let t = visits.times(id, at: now)
-            let icon = sent.contains(id) ? nil : bitmap(app)
-            if icon != nil { sent.insert(id) }
-            return Tile(id: id, name: app.localizedName ?? "Application",
-                        age: dates[id].map { max(0, now.timeIntervalSince($0)) },
-                        front: visits.inFront == id, away: t.away, min: t.minimum, icon: icon)
-        }
-        return Snapshot(days: Self.bootTime().map { max(0, now.timeIntervalSince($0)/86400) },
-                        apps: apps, reduce: workspace.accessibilityDisplayShouldReduceMotion)
+            let name = app.localizedName ?? Words.application
+            let key = app.bundleIdentifier ?? app.bundleURL?.path ?? name
+            return Tile(id:id, name:name, age:dates[id].map { max(0,now.timeIntervalSince($0)) },
+                        front: visits.inFront == id, away:t.away, min:t.minimum,
+                        key:key, process:app.processIdentifier, launch:dates[id])
+        }.sorted { $0.id < $1.id }
+        return Snapshot(days:Self.bootTime().map { max(0, now.timeIntervalSince($0)/86400) },
+                        apps:apps, reduce:workspace.accessibilityDisplayShouldReduceMotion)
     }
 }
-

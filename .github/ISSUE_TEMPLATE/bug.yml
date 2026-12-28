@@ -1,0 +1,24 @@
+name: Something is wrong
+description: The spider, the silk or a number does something it shouldn't.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you see, and what did you expect? A screen recording helps a lot. Check that you're happy to share which apps you have open.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Pipsqueaks and macOS
+      description: The version is at the bottom of Settings.
+      placeholder: Pipsqueaks 1.0.0, macOS 26.1
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Your Mac
+      placeholder: MacBook Air M2, one more display

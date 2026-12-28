@@ -1,1 +1,0 @@
-require('fs').writeFileSync('study/mock.html',require('fs').readFileSync('Assets/index.html','utf8').replace('<script src="live.js"></script>','').replace('<script src="tools.js"></script>', '').replaceAll('src="','src="../Assets/').replace('href="style','href="../Assets/style').replace('</body>', '<script src="sample.js"></script></body>'))

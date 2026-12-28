@@ -1,0 +1,14 @@
+# Changelog
+
+## 1.0.0 (2026-12-28)
+
+**One wall, real silk, and one spider who lives there.**
+
+- **The wall.** Every open app hangs on a thread of spider silk. The longer it has been open, the longer the thread. Sort by time open, last use, memory or CPU.
+- **The spider.** Modelled in 3D and drawn live, with about 130,000 hairs. It looks at what you point at, feels it when you pluck a thread, and leaps up to bite through the one you quit. It is as old as your Mac's last restart. After the next one, somebody new comes down.
+- **Last used** works from the first day. Pipsqueaks notes what it sees, and works out the rest from two traces macOS keeps. Those times say "about".
+- **Steady threads.** They sway when touched and then hold still, so an icon never slips away from under the pointer.
+- **A window of its own.** Open the app and it stays where you put it, with a place in the Dock. Close it and it goes back to the menu bar.
+- **Settings:** ten coats, how the spider ages, which question comes first, how much moves, the light, when silk gathers, which apps to leave out, a shortcut and starting at login.
+
+Earlier versions, called The Attic, kept a pet for each app and were never released.
