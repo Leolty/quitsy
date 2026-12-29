@@ -6,7 +6,7 @@ final class Fixture:NSObject,NSApplicationDelegate {
     var refuse=Bundle.main.bundleIdentifier=="com.leolty.AtticFixtureBeta"
     func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply {
         if Bundle.main.bundleIdentifier=="com.leolty.AtticFixtureGamma" {
-            DispatchQueue.main.asyncAfter(deadline:.now()+2.5){sender.reply(toApplicationShouldTerminate:true)}
+            DispatchQueue.main.asyncAfter(deadline:.now()+10){sender.reply(toApplicationShouldTerminate:true)}
             return .terminateLater
         }
         if Bundle.main.bundleIdentifier=="com.leolty.AtticFixtureDelta",sender.activationPolicy() == .regular {

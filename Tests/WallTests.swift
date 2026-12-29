@@ -67,6 +67,12 @@ import simd
         c.wind(.on);run(c,0.3);c.wind(.done);run(c,0.5);precondition(c.wound==1,"the rest goes on quickly")
         // Asked again while the silk comes off, it starts anew.
         let d=cord();d.wind(.on);run(d,2);d.wind(.off);run(d,0.2);d.wind(.on);precondition(d.wound==0 && d.slack==0)
+        // Still open: it loosens little by little, stays like that, and can be
+        // wound again or finished from there.
+        let l=cord();l.wind(.on);run(l,5.2);var held=l.wound;precondition(held==1);l.wind(.loose)
+        for _ in 0..<180 {run(l,1/60);precondition(l.wound<=held && held-l.wound<0.04,"it falls off at once");held=l.wound}
+        precondition(abs(l.wound-Cord.loosely)<0.01 && !l.turn(1/60))
+        l.wind(.on);precondition(l.wound>0.5);run(l,5.2);precondition(l.wound==1);l.wind(.loose);l.wind(.done);run(l,0.5);precondition(l.wound==1)
         // With less motion it is simply there, and simply gone.
         let e=cord();e.wind(.on,atOnce:true);precondition(e.wound==1 && !e.turn(1/60));e.wind(.off,atOnce:true);precondition(e.wound==0 && e.winding == .none)
     }
@@ -147,7 +153,7 @@ import simd
         precondition(Words.uptime(0.2,now:noon)=="Mac restarted today" && Words.uptime(0.7,now:noon)=="Mac restarted yesterday")
         precondition(Words.uptime(104.2,now:noon)=="Mac on for 104 days" && Words.uptime(nil).isEmpty)
         // Everything a person can read, checked for the promises we don't make.
-        var all=[Words.hasQuit("Maps"),Words.requested,Words.refused(),Words.refused(with:3),Words.refused("Preview"),Words.noApps,Words.detail(front),Words.detail(unknown)]
+        var all=[Words.hasQuit("Maps"),Words.requested,Words.stayed,Words.choose,Words.refused("Preview"),Words.noApps,Words.detail(front),Words.detail(unknown)]
         for o in Order.allCases {all += [Words.first(o,with:[]),Words.fact(front,o),Words.fact(unknown,o)]}
         let said=all.joined(separator:" ").lowercased()
         for banned in ["faster","speed","clean","boost","should","warning","recommend","goodbye","sorry"] {precondition(!said.contains(banned),banned)}

@@ -91,8 +91,18 @@ async function start() {
   const span = [30 * 86400, 14 * 86400, 1000, 5], steps = [[7, 14, 30, 60, 90, 180], [7, 14, 30, 60, 90, 180], [0.25, 0.5, 1, 2, 4, 8], [1, 2, 5, 10, 20]];
   const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, interval = s => { for (const [n, w] of [[86400, 'day'], [3600, 'hour'], [60, 'minute']]) if (s >= n) return many(Math.floor(s / n), w); return many(Math.max(1, Math.floor(s)), 'second'); };
   const big = (a, o) => o === 0 ? interval(a.open) : o === 1 ? (a.idle < 60 ? 'In use' : interval(a.idle)) : o === 2 ? (a.ram < 1000 ? `${a.ram} MB` : `${(a.ram / 1000).toFixed(1)} GB`) : a.cpu < 0.05 ? '0%' : a.cpu < 10 ? `${a.cpu.toFixed(1)}%` : `${a.cpu}%`;
-  const answer = $('answer'), quit = $('quit'), tag = $('tag'), list = $('names'), uptime = $('uptime'), frame = $('window');
-  let order = 0, here = [...mine], leaving = new Set(), selected = 0, notice = null, chosen = false, used = false, gone = null, armed = 0;
+  const answer = $('answer'), tag = $('tag'), list = $('names'), uptime = $('uptime'), frame = $('window');
+  const lock = $('protect'), show = $('show'), activity = $('activity');
+  const leaving = new Set(), slow = new Set(), recent = [], knots = new Map(), locks = new Set();
+  try { for (const name of JSON.parse(localStorage.getItem('quitsy-demo-locks') || '[]')) locks.add(name); } catch {}
+  let quit = $('quit'), order = 0, here = [...mine], selected = null, focus = null, notice = null;
+  /** What has just left keeps its words until something is chosen. */
+  let gone = null;
+  let epoch = 0, retry = false, serial = Math.max(...apps.map(a => a.id));
+  for (const a of here.filter(a => locks.has(a.name))) {
+    const badge = make('span', {className:'knot'});
+    badge.setAttribute('aria-hidden','true'); frame.append(badge); knots.set(a.id,badge);
+  }
   const sorted = () => [...here].sort((a, b) => orders[order][1](b) - orders[order][1](a) || b.idle - a.idle);
   function hangApps(opening) {
     const rows = sorted(), score = orders[order][1], most = Math.max(span[order], score(rows[0] ?? page)), shares = rows.map(a => score(a) / most), places = rack(shares, 22, demo.world.across - 44);
@@ -101,60 +111,139 @@ async function start() {
     for (let v = step; v <= top && marks.length < 3; v += step) marks.push({ share: v / top, beside: places, label: order < 2 ? (v % 30 ? many(v / 7, 'week') : many(v / 30, 'month')) : order === 2 ? (v < 1 ? `${v * 1000} MB` : `${v} GB`) : `${v}%` });
     const key = JSON.stringify([order, rows.length, marks.map(m => m.share)]); if (key !== hangApps.key) { hangApps.key = key; demo.mark(marks); }
     list.replaceChildren(...rows.map(a => { const b = make('button', { type: 'button', textContent: `${a.name}, open for ${interval(a.open)}, last used ${interval(a.idle)} ago`, onclick: () => select(a.id) }); b.onfocus = () => demo.wake(); return make('li', {}, b); }));
-    if (!gone && (!here.some(a => a.id === selected) || !chosen)) selected = rows.find(a => !leaving.has(a.id))?.id ?? rows[0]?.id;
-    demo.chosen = selected; write();
+    demo.chosen = selected?.id ?? null;
+    write();
   }
+  // Reading the leader never grants permission to quit it. Replacing a
+  // control ends any gesture on it, including a key held during a resort.
+  function subject() { return selected ?? focus ?? gone ?? sorted()[0]; }
   function write(turned) {
-    const a = gone ?? here.find(a => a.id === selected), waiting = !!a && (leaving.has(a.id) || !!gone), [name, large, fact] = [answer.querySelector('b'), answer.querySelector('.big'), answer.querySelector('.fact')];
-    demo.fading = leaving; quit.hidden = !a || !!gone; if (!a) { name.textContent = large.textContent = ''; answer.querySelector('canvas').getContext('2d').clearRect(0, 0, 66, 66); fact.textContent = notice ?? 'Nothing is open.'; return; }
+    const a = subject(), [name, large, fact] = [answer.querySelector('b'), answer.querySelector('.big'), answer.querySelector('.fact')];
+    const pending = leaving.has(a?.id), locked = locks.has(a?.name);
+    const ready = selected && !locked && (!pending || retry);
+    demo.fading = leaving;
+    if (!a) return;
     const first = sorted()[0] === a, lead = ['Open the longest.', 'Unused the longest.', 'Using the most memory.', 'Using the most CPU.'][order];
-    const text = gone ? a.name + ' has quit.' : notice ?? (waiting ? 'Asked it to quit. Waiting for it to finish…' : (first ? lead + ' ' : '') + (a === page ? 'You opened it.' : order === 0 ? (a.idle < 60 ? 'In use now.' : `Last used ${interval(a.idle)} ago.`) : `Open for ${interval(a.open)}.`));
-    if (name.textContent !== a.name) { const g = answer.querySelector('canvas').getContext('2d'); g.clearRect(0, 0, 66, 66); g.drawImage(a.tile ??= a.art(128), 0, 0, 66, 66); }
-    if (name.textContent !== a.name) name.textContent = a.name;
-    const value = big(a, order); if (large.textContent !== value) large.textContent = value; if (fact.textContent !== text) fact.textContent = text;
-    const rest = waiting || performance.now() < armed; quit.textContent = waiting ? 'Quitting…' : 'Quit'; quit.classList.toggle('rest', rest); quit.setAttribute('aria-disabled', rest); quit.setAttribute('aria-label', waiting ? 'Quitting ' + a.name : 'Quit ' + a.name);
-    quit.style.left = `calc(${Math.max(196, 25 + large.offsetWidth / demo.k + 28)} * var(--u))`;
+    const text = notice ?? (gone === a ? a.name + ' has quit.' : pending ? (slow.has(a.id) ? 'Still open. Only you can close this tab.' : 'Asked it to quit. Waiting for it to finish…') : (first ? lead + ' ' : '') + (a === page ? 'You opened it.' : order === 0 ? (a.idle < 60 ? 'In use now.' : `Last used ${interval(a.idle)} ago.`) : `Open for ${interval(a.open)}.`));
+    if (name.textContent !== a.name) {
+      const g = answer.querySelector('canvas').getContext('2d');
+      g.clearRect(0, 0, 66, 66); g.drawImage(a.tile ??= a.art(128), 0, 0, 66, 66);
+      name.textContent = a.name;
+    }
+    const value = big(a, order);
+    if (large.textContent !== value) large.textContent = value;
+    if (fact.textContent !== text) fact.textContent = text;
+    const state = [epoch, a.id, !!ready, pending, slow.has(a.id), locked, retry, smallScreen()].join('/');
+    if (state !== write.state) {
+      write.state = state;
+      const action = make('button', {type:'button', className:'quit', id:'quit'});
+      quit.replaceWith(action); quit = action;
+      const full = 'Quit ' + a.name;
+      action.disabled = !ready;
+      action.classList.toggle('plain', !ready && !pending);
+      action.textContent = ready ? (retry ? 'Try again' : full.length > (smallScreen() ? 14 : 15) ? 'Quit' : full)
+        : pending ? (slow.has(a.id) ? 'Still open' : 'Quitting…') : selected && locked ? 'Protected' : 'Choose an app to quit';
+      action.setAttribute('aria-label', ready ? (retry ? 'Try quitting ' + a.name + ' again' : full) : action.textContent);
+      action.onkeydown = e => { if (e.repeat) e.preventDefault(); };
+      action.onclick = () => { if (action === quit && selected === a && ready && !locks.has(a.name)) request(a); };
+      lock.hidden = !selected || pending;
+      lock.setAttribute('aria-pressed', String(locked));
+      lock.title = locked ? 'Remove protection from ' + a.name : 'Protect ' + a.name + ' from Quit';
+      lock.setAttribute('aria-label', lock.title);
+      show.hidden = !selected && !pending;
+      show.setAttribute('aria-label', 'Show ' + a.name);
+    }
     if (turned && !calm) { answer.classList.remove('turn'); void answer.offsetWidth; answer.classList.add('turn'); }
   }
+  function smallScreen() { return innerWidth <= 600; }
   function tell(text) { notice = text; write(); clearTimeout(tell.later); tell.later = setTimeout(() => { notice = null; write(); }, 3400); }
-  function use() { if (!used) { used = true; frame.classList.add('used'); foot(); } }
-  function select(id) { use(); gone = null; armed = 0; const other = id !== selected; selected = id; chosen = true; notice = null; demo.pick(id); write(other); }
-  function foot() { uptime.replaceChildren(...(here.length < mine.length ? [make('button', { type: 'button', textContent: 'Open them all again', onclick: () => { gone = null; here = [...mine]; for (const id of leaving) demo.spare(id); leaving.clear(); chosen = false; notice = null; hangApps(); foot(); } })] : [used ? 'Demo · Mac on for 104 days' : `${touch ? 'Tap' : 'Click'} an icon, then Quit`])); }
-  const pause = () => { armed = performance.now() + 600; setTimeout(write, 620); };
-  // It stays chosen until it has gone. Until then, and just after, clicks on the button do nothing: they were meant for this one.
-  quit.onclick = async () => {
-    const a = here.find(a => a.id === selected); if (!a || gone || leaving.has(a.id)) return;
-    if (performance.now() < armed) { pause(); return; }
-    use(); chosen = true; notice = null; leaving.add(a.id); if (a !== page || !calm) demo.send(a.id); write();
-    if (a === page) {
-      const { spider } = demo;
-      // It may have others to see to first.
-      while (!calm && leaving.has(a.id) && !(spider.target?.id === a.id && spider.state === 'cling' && spider.time > 0.9)) await wait(100);
-      if (!leaving.has(a.id)) return;
-      demo.spare(a.id); leaving.delete(a.id); tell(selected === a.id ? 'Still open. Only you can close this tab.' : 'This page is still open. Only you can close this tab.'); return;
-    }
-    await wait(calm ? 0 : 300); if (leaving.has(a.id)) { if (selected === a.id) part(a); demo.release(a.id); }
-  };
-  /** Its words stay until its thread is down. Then it is somebody else's turn. */
-  async function part(a) {
-    const rows = sorted(), i = rows.indexOf(a), free = r => r !== a && !leaving.has(r.id), next = i ? rows.slice(i + 1).find(free) ?? rows.slice(0, i).reverse().find(free) : null;
-    gone = a; write(); const since = performance.now();
-    while (gone === a && here.includes(a) && performance.now() - since < 4000) await wait(50);
-    await wait(700); if (gone !== a) return;
-    gone = null; notice = null; chosen = !!next && here.includes(next); if (chosen) selected = next.id; pause(); hangApps(); write(true);
+  function clearChoice() { epoch++; selected = focus = gone = null; retry = false; notice = null; demo.pick(null); }
+  function select(id) {
+    const a = here.find(o => o.id === id);
+    if (!a) return;
+    const other = a !== subject();
+    clearChoice();
+    if (leaving.has(id) && !slow.has(id)) focus = a;
+    else { selected = a; retry = slow.has(id); demo.pick(id); }
+    write(other);
   }
-  demo.dropped = id => {
-    const a = here.find(a => a.id === id); if (!a) return;
-    if (!leaving.has(id)) { setTimeout(hangApps); return; } // opened again while it was being bitten
-    here = here.filter(o => o !== a); leaving.delete(id); setTimeout(() => { hangApps(); if (gone !== a && !gone && !leaving.has(selected)) tell(a.name + ' has quit.'); foot(); });
+  function reveal(a) {
+    if (!a || !here.includes(a)) return;
+    if (a !== subject()) select(a.id);
+    demo.pick(a.id);
+    tell(a === page ? 'This is the page you’re looking at.' : a.name + ' is a demo app.');
+  }
+  answer.querySelector('.name').onclick = () => select(subject().id);
+  show.onclick = () => reveal(subject());
+  lock.onclick = () => {
+    const a = selected;
+    if (!a || leaving.has(a.id)) return;
+    if (locks.has(a.name)) { locks.delete(a.name); knots.get(a.id)?.remove(); knots.delete(a.id); }
+    else {
+      locks.add(a.name);
+      const badge = make('span', {className:'knot'});
+      badge.setAttribute('aria-hidden', 'true'); frame.append(badge); knots.set(a.id, badge);
+    }
+    try { localStorage.setItem('quitsy-demo-locks', JSON.stringify([...locks])); } catch {}
+    epoch++; demo.wake(); write();
   };
-  const setOrder = choice($('orders'), orders.map(o => o[0]), 0, i => { order = i; chosen = false; notice = null; gone = null; hangApps(); write(true); });
+  function foot() {
+    const pending = here.filter(a => leaving.has(a.id));
+    const actions = [...pending.map(a => ['Show ' + a.name, () => reveal(a)]),
+      ...recent.map(a => ['Open ' + a.name + ' again', () => reopen(a)])];
+    activity.hidden = true;
+    if (!actions.length) { uptime.textContent = 'Demo · Mac on for 104 days'; return; }
+    const caption = pending.length ? pending.length + ' waiting' + (recent.length ? ' · Recent' : '') : recent.length === 1 ? actions[0][0] : 'Recent activity';
+    const button = make('button', {type:'button', textContent:caption});
+    uptime.replaceChildren(button);
+    button.onclick = () => {
+      if (!pending.length && recent.length === 1) { actions[0][1](); return; }
+      activity.hidden = !activity.hidden;
+      if (!activity.hidden) activity.querySelector('button')?.focus();
+    };
+    activity.replaceChildren(...actions.map(([textContent, fn]) => make('button', {type:'button', textContent, onclick:() => { activity.hidden = true; fn(); }})));
+  }
+  function reopen(a) {
+    if (!recent.includes(a)) return;
+    recent.splice(recent.indexOf(a),1); if (gone === a) gone = null;
+    here.push({...a, id:++serial, open:0, idle:0, born:now()});
+    hangApps(); foot();
+  }
+  async function request(a) {
+    clearChoice(); focus = a; leaving.add(a.id); slow.delete(a.id);
+    demo.send(a.id); write(); foot();
+    if (a === page) {
+      await wait(5000);
+      if (!leaving.has(a.id)) return;
+      slow.add(a.id); demo.waiting(a.id); write(); foot();
+      return;
+    }
+    await wait(calm ? 0 : 300);
+    // The demo confirms the exit here. Frame rate and tab visibility must
+    // never determine when selection is consumed or recovery becomes available.
+    if (!leaving.delete(a.id)) return;
+    const mine = focus === a;
+    if (mine) { clearChoice(); gone = a; }
+    here = here.filter(o => o !== a);
+    recent.unshift(a); recent.splice(4);
+    demo.release(a.id);
+    hangApps(); foot();
+  }
+  choice($('orders'), orders.map(o => o[0]), 0, i => { order = i; clearChoice(); hangApps(); write(true); });
+  document.addEventListener('pointerdown', e => { if (!activity.contains(e.target) && !uptime.contains(e.target)) activity.hidden = true; });
+  frame.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !activity.hidden) { activity.hidden = true; uptime.querySelector('button')?.focus(); }
+  });
   demo.follow = () => {
+    for (const [id, badge] of knots) {
+      const c = demo.cord(id); badge.hidden = !c;
+      if (c) badge.style.transform = `translate(${(c.end[0]-6)*demo.k}px, ${(c.end[1]-6)*demo.k}px)`;
+    }
     const c = demo.hot === null ? null : demo.cord(demo.hot), a = c && here.find(a => a.id === c.id); tag.classList.toggle('on', !!a); if (!a) return;
-    const [m, y] = c.center, value = leaving.has(a.id) ? 'Quitting…' : order === 1 && a.idle >= 60 ? interval(a.idle) + ' ago' : big(a, order), [b, s] = tag.children; if (b.textContent !== a.name) b.textContent = a.name; if (s.textContent !== value) s.textContent = value;
+    const [m, y] = c.center, value = slow.has(a.id) ? 'Still open' : leaving.has(a.id) ? 'Quitting…' : order === 1 && a.idle >= 60 ? interval(a.idle) + ' ago' : big(a, order), [b, s] = tag.children; if (b.textContent !== a.name) b.textContent = a.name; if (s.textContent !== value) s.textContent = value;
     const w = tag.offsetWidth / demo.k; tag.style.transform = `translate(${clamp(m - w / 2, 8, demo.world.across - 8 - w) * demo.k}px, ${(y + c.wideNow / 2 + 9) * demo.k}px)`;
   };
-  setInterval(() => { page.open = now(); if (demo.seen || selected === page.id) write(); }, 1000);
+  setInterval(() => { page.open = now(); for (const a of here) if (a.born !== undefined) a.open = now()-a.born; if (demo.seen || subject() === page || subject()?.born !== undefined) write(); }, 1000);
 
   /** On a phone the window is a narrower piece of the same wall, so that the icons stay big enough to tap. */
   function layDemo() {
@@ -195,7 +284,7 @@ async function start() {
   hero.addEventListener('click', e => { if (e.target.closest('a')) return; const id = letters.at(near(letters, e)); if (id === null) return; touched = true; press(id); });
   frame.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const id = e.target.closest('button') ? null : demo.pointer(near(demo, e)); frame.style.cursor = id === null ? '' : 'pointer'; } });
   frame.addEventListener('pointerleave', () => demo.pointer(null));
-  frame.addEventListener('click', e => { if (e.target.closest('button')) return; const id = demo.at(near(demo, e)); if (id !== null) select(id); });
+  frame.addEventListener('click', e => { if (e.target !== demo.canvas) return; const id = demo.at(near(demo, e)); if (id !== null) select(id); });
   bitsy.addEventListener('pointermove', e => alone.pointer(e.target.closest('.controls') ? null : near(alone, e)));
   bitsy.addEventListener('pointerleave', () => alone.pointer(null));
   bitsy.addEventListener('click', e => { if (!e.target.closest('button')) alone.spider.feel(near(alone, e)); });

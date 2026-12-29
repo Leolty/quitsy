@@ -45,12 +45,13 @@ final class Cord {
     // Asked to quit, silk winds around the icon, as a spider wraps what it
     // catches. It takes as long as an app is given to leave. Once the app has
     // gone the rest goes on quickly, and if it stays the silk comes off.
-    enum Winding {case none,on,done,off}
+    // Still open after that, it hangs loosely wound for as long as it stays.
+    enum Winding {case none,on,loose,done,off}
     private(set) var winding=Winding.none
     private(set) var wound:Float=0        // 0 none, 1 all of it
     private(set) var slack:Float=0        // coming off, 0 to 1
     private var waited:Float=0
-    static let patience:Float=5
+    static let patience:Float=5,loosely:Float=0.55
     // After the cut: how many points stay up on the beam, and how long ago.
     private(set) var cut:Int?
     private(set) var since:Float=0
@@ -94,9 +95,10 @@ final class Cord {
     func wind(_ w:Winding,atOnce:Bool=false){
         guard w != winding else{return}
         switch w {
-        case .on:if winding != .none {wound=0};waited=0;slack=0;if atOnce {wound=1}
+        case .on:if winding != .none && winding != .loose {wound=0};waited=0;slack=0;if atOnce {wound=1}
+        case .loose:slack=0;if atOnce {wound=Self.loosely}
         case .done:if winding == .none {return};if atOnce {wound=1}
-        case .off:if winding != .on {return};if atOnce {wound=0;winding = .none;return}
+        case .off:if winding != .on && winding != .loose {return};if atOnce {wound=0;winding = .none;return}
         case .none:wound=0;slack=0
         }
         winding=w
@@ -110,6 +112,9 @@ final class Cord {
             waited+=dt;wound=max(wound,1-pow(1-min(1,waited/Self.patience),1.5))
             // It turns a little under the silk, one way and the other.
             stir();whirl+=4.2*cos(waited*4.8+phase)*min(1,Self.give)*min(1,(Self.patience-waited)*2)*dt
+        case .loose:
+            guard abs(wound-Self.loosely)>0.004 else{return false}
+            wound+=(Self.loosely-wound)*min(1,dt*3.2)
         case .done:
             guard wound<1 else{return false}
             wound=min(1,wound+dt/0.45)

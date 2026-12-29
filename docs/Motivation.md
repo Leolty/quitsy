@@ -47,7 +47,7 @@ The lesson: **the picture has to be the answer.** The apps are the data, so they
 5. **Silk behaves like silk.** A thread sways when it's touched, settles and stops. Pluck one and the spider feels it, as spiders do. It looks at what you point at. It crouches before it jumps, trails a line, holds on, bites, and watches the icon fall. Movement never gets in the way: what you point at holds still.
 6. **Words come second and are true.** A name, a number and one line. What we worked out rather than saw says "about". Nothing is announced before it has happened.
 7. **It never scolds.** No red, no warnings, no badges, no "recommended". It doesn't claim that quitting makes a Mac faster.
-8. **One click, one app.** It says at once that it heard you, silk shows how long it has been waiting, and what has quit doesn’t hang about for the sake of the spider. Whoever comes next is safe from a second click.
+8. **You choose, every time.** Nothing is chosen when the window opens, and nobody moves up when an app quits, so a second click never reaches the next one. It says at once that it heard you, and silk stays wound for as long as the app takes. What must always run can be locked.
 9. **It practises what it says.** An app about things left running must cost almost nothing while it is left running.
 10. **It's yours.** Settings change who lives there and how lively it is. They never change what the picture means.
 

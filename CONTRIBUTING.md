@@ -16,7 +16,7 @@ scripts/test.sh           # everything that can be checked without a window
 scripts/check.sh          # that, and the real window. Needs a screen, takes about a minute
 ```
 
-The window tests can't quit any of your apps. They open two small fixtures of their own and quit those.
+The window tests can't quit any of your apps. They open small fixtures of their own and quit those. `scripts/test-intent.sh` checks by itself that only an app you chose can be quit.
 
 ## Seeing a change
 

@@ -14,7 +14,7 @@ const server = createServer((q, r) => {
 await new Promise(r => server.on('listening', r));
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), profile = join(tmpdir(), 'quitsy-banner-' + process.pid);
-const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--user-data-dir=' + profile, '--no-first-run', '--disable-sync', '--use-angle=metal', '--ignore-gpu-blocklist', '--remote-debugging-port=0', 'about:blank']);
+const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--user-data-dir=' + profile, '--no-first-run', '--use-mock-keychain', '--password-store=basic', '--disable-sync', '--use-angle=metal', '--ignore-gpu-blocklist', '--remote-debugging-port=0', 'about:blank']);
 const port = await new Promise(r => chrome.stderr.on('data', d => { const m = /ws:\/\/127.0.0.1:(\d+)/.exec(d); if (m) r(m[1]); })); await wait(500);
 const tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'), socket = new WebSocket(tab.webSocketDebuggerUrl);
 await new Promise(r => socket.onopen = r); let id = 0; const asked = {};

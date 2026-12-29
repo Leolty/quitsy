@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.3 (2026-12-28)
+
+**Only an app you chose can be quit.**
+
+- **Nothing is chosen for you.** Until now the next app moved up once one had left, and a late click could quit it too. Now the wall opens with nothing chosen, and after you quit an app it waits until you choose again. Sorting, new numbers or an app that leaves never choose one either.
+- **A bigger button that says whose it is.** “Quit Messages”, on a piece of maple. While you wait, silk is wound around it.
+- **Lock an app you always need.** It stays on the wall, with a little lock on its thread, and Quitsy won’t quit it.
+- **Several can quit at once,** each in its own silk. If one takes longer than five seconds, the silk hangs looser but stays. Look at it with **Show**, or choose it again to **Try again**.
+- **The thread is only cut when the app has really quit.** If it leaves the Dock but goes on running in the background, Quitsy says so.
+- **Open again, for an hour.** The last four apps you quit are at the bottom right of the wall, instead of only the last one for twelve seconds.
+- The demo on the web page works the same way.
+
 ## 1.1.2 (2026-12-28)
 
 **The spider wraps what it is about to take.**

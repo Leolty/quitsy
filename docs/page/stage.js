@@ -137,6 +137,12 @@ export class Stage {
     if (this.spider.target === c) this.spider.allow(); else if (!this.calm && (patient || this.spider.minds(c))) this.ready.add(id); else { this.spider.callOff(c); c.snap(3); this.trembled(c); }
     this.wake();
   }
+  waiting(id) {
+    this.expected.delete(id); this.ready.delete(id);
+    const c = this.cord(id);
+    if (c) { this.spider.callOff(c); c.wind('loose', this.calm); }
+    this.wake();
+  }
   spare(id) { this.expected.delete(id); this.ready.delete(id); const c = this.cord(id); if (c) { this.spider.callOff(c); c.wind('off', this.calm); } this.wake(); }
   trembled(c) {
     this.expected.delete(c.id); this.ready.delete(c.id); this.dropped?.(c.id);

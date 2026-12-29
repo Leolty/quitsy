@@ -39,7 +39,7 @@ The Dock doesn’t help. It gives the same little dot to the app you opened ten 
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/pictures/quit.webp" width="400" alt=""><br><b>Quit</b><br>silk winds around it, and the spider bites through</td>
+    <td align="center" width="50%"><img src="docs/pictures/quit.webp" width="400" alt=""><br><b>Choose one and quit it</b><br>silk winds around it, and the spider bites through</td>
     <td align="center" width="50%"><img src="docs/pictures/sort.webp" width="400" alt=""><br><b>Ask something else</b><br>time open, last used, memory or CPU</td>
   </tr>
   <tr>
@@ -48,7 +48,9 @@ The Dock doesn’t help. It gives the same little dot to the app you opened ten 
   </tr>
 </table>
 
-**Quit** is an ordinary quit. Silk winds around the icon while the app is leaving, and clicking again reaches nobody else. If the app is still open after five seconds, perhaps to ask you to save, the silk comes off and **Show** brings the app forward. The wrong one? For twelve seconds, the foot of the wall offers to open it again. The arrow keys choose, <kbd>1</kbd> to <kbd>4</kbd> change the question, and a double-click takes you to the app.
+**Choose an app** by clicking its icon, thread or the name below. The longest thread is always the first answer. Quitsy waits for you to choose before offering **Quit**. The lock protects an app from Quitsy and keeps it in the rankings. **Show** brings it forward. Use the arrow keys to choose, Return to quit and <kbd>1</kbd> to <kbd>4</kbd> to sort.
+
+**Quit** sends one ordinary request. The silk stays wound while you wait. After five seconds, check the app with **Show**, or select its thread again to **Try again**. If the icon leaves the Dock while the app keeps running, Quitsy tells you. The thread is cut only when the app exits. To reopen one of the last four apps you quit, use the bottom right of the wall. Reopening an app cannot restore unsaved work.
 
 ## Who lives here
 
@@ -83,7 +85,7 @@ There are ten coats. Bitsy wears the brown one, and each restart brings a differ
 
 The light follows the time of day unless you choose otherwise.
 
-<p align="center"><img src="docs/pictures/sunset.webp" width="400" alt="The wall at sunset, sorted by last use"> <img src="docs/pictures/night.webp" width="400" alt="The wall by moonlight and a lamp"></p>
+<p align="center"><img src="docs/pictures/sunset.webp" width="400" alt="The wall at sunset, sorted by last use. Maps is chosen, and the button says Quit Maps."> <img src="docs/pictures/night.webp" width="400" alt="The wall by moonlight and a lamp"></p>
 
 ## Installing
 
@@ -98,7 +100,7 @@ Opened by hand, Quitsy has a window and a place in the Dock. Close the window an
 ## Where the numbers come from
 
 - **Time open** is counted from the app’s start, sleep included. Apps that tie are ordered by which has gone unused the longest.
-- **Last used** means last in front. While Quitsy runs, it notes this itself. For the time before, macOS has no public record, so Quitsy combines two traces: the order in which your apps were last in front, and the day each was last opened. Those times say “about”. An app you only ever switch to may have been used more recently than that.
+- **Last used** means last in front. While Quitsy runs, it notes this itself. For the time before, macOS has no public record, so Quitsy combines two traces: the order in which your apps were last in front, and the day each was last opened. Those times say “about”, or “~” where there’s little room. An app you only ever switch to may have been used more recently than that.
 - **Memory** is the footprint of the app and the helper processes it started. **CPU** is a share of the whole Mac, slightly smoothed. Neither is measured while the window is closed.
 - **Finder** isn’t on the wall, because it can’t be quit.
 
@@ -144,6 +146,7 @@ No video, no sprites, no game engine. Everything you see move is worked out and 
 | `Cord` | One thread. Thirteen points and a weight, worked out 240 times a second until it hangs still. |
 | `Stage`, `Shaders`, `SceneShaders` | The picture, drawn with Metal. |
 | `Inventory`, `Visits`, `Usage`, `Recall`, `Kin` | What’s open, since when, last used when, and how much it takes. |
+| `Requests` | What you asked to quit, what has quit, and what is locked. |
 | `Home`, `App`, `SettingsWindow` | The window and everything around it. |
 
 The [web page](https://leoii22.com/quitsy/) has a demo of the wall with made-up apps, and the same spider, written again for the browser with WebGL. It’s in [`docs`](docs), without a framework or a build step. The wall itself is a picture that [`Tools/wall.cpp`](Tools/wall.cpp) works out ray by ray. The films on this page are recordings of the app’s real window, with example apps on the wall. The banner is filmed from the web page, and Bitsy’s portraits are drawn by the app’s own renderer. [`scripts/pictures.sh`](scripts/pictures.sh) makes them all.

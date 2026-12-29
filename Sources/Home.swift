@@ -9,8 +9,22 @@ import AppKit
     private(set) var order:Order
     private(set) var rows=[Tile]()
     private(set) var selected:Int?
-    // Until somebody chooses, the first one is the answer.
-    private(set) var touched=false
+    // The answer and permission to quit are deliberately separate.
+    private var focus:Int?
+    // What has just left keeps its words until something is chosen. Nobody
+    // moves up into its place.
+    private var gone:(tile:Tile,line:String)?
+    private var retry=false
+    private var epoch=0
+    private struct ActionIdentity:Equatable {
+        let id:Int?
+        let epoch:Int
+        let face:QuitButton.Face
+    }
+    private var controls:ActionIdentity?
+    private var lockButton:SideButton!,showButton:SideButton!
+    private var knots=[Int:Knot]()
+    let requests:Requests
     private(set) var hour:Hour
     let sample:Bool
     private let icon:(Tile)->NSImage?
@@ -19,19 +33,9 @@ import AppKit
     private var more:BeamWord!
     private var quitButton:QuitButton!
     private var againButton:AgainButton!
-    private(set) var regret:(tile:Tile,until:Date)?   // the last one that quit, to open again
     private let label=PaperTag(frame:.zero)
     private let page=Answer()
     private var falling=[Int:Tile]()        // has quit, the thread isn't bitten through yet
-    private(set) var leaving=[Int:Date]()   // asked to quit, still here
-    private(set) var stayed=[Int:Date]()    // asked, and open all the same
-    // The one written about has quit. Its words stay until its thread is down,
-    // and only then is it somebody else's turn.
-    private(set) var parting:(tile:Tile,next:Int?)?
-    // The button does nothing before this. A second click on "nothing
-    // happened" must never quit whoever comes next.
-    private var armed:CFTimeInterval=0
-    static let patience=Double(Cord.patience),pause=0.6,second=12.0
     private var notice:(text:String,until:Date)?
     private var lastMarks=""
     private var resident:(growth:Growth,coat:Int,new:Bool)
@@ -44,7 +48,8 @@ import AppKit
     var asked:((Order)->Void)?
     var openMenu:((NSView)->Void)?
 
-    init(snapshot:Snapshot,hour:Hour,sample:Bool,order:Order = .open,standing:Bool=false,resident:(growth:Growth,coat:Int,new:Bool),icon:@escaping (Tile)->NSImage?){
+    init(snapshot:Snapshot,hour:Hour,sample:Bool,order:Order = .open,standing:Bool=false,requests:Requests,resident:(growth:Growth,coat:Int,new:Bool),icon:@escaping (Tile)->NSImage?){
+        self.requests=requests;requests.observe(snapshot.apps)
         self.snapshot=snapshot;self.hour=hour;self.sample=sample;self.icon=icon;self.resident=resident;self.order=order;self.standing=standing
         super.init(frame:Box(origin:.zero,size:Self.size))
         wantsLayer=true;layer?.cornerRadius=standing ? 0:14;layer?.cornerCurve = .continuous;layer?.masksToBounds=true
@@ -56,8 +61,7 @@ import AppKit
             let w=BeamWord(o,x:x,self,#selector(ask(_:)));w.on=o==order;addSubview(w);words.append(w);x=w.frame.maxX+2
         }
         more=BeamWord(more:760-46,self,#selector(menuAction));addSubview(more)
-        quitButton=QuitButton(self,#selector(press));addSubview(quitButton)
-        againButton=AgainButton(self,#selector(openAgain));addSubview(againButton)
+        againButton=AgainButton(self,#selector(activity));addSubview(againButton)
         addSubview(label)
         arrange(opening:true)
     }
@@ -76,7 +80,7 @@ import AppKit
         if resident.new && !snapshot.reduce {s.resident.arrive()}
         s.begin()
     }
-    func lower(){stage?.stop();stage?.removeFromSuperview();stage=nil}
+    func lower(){clearChoice();controls=nil;watching?.invalidate();watching=nil;stage?.stop();stage?.removeFromSuperview();stage=nil}
 
     // MARK: What is where
     // Only the one that is written about is kept in full size.
@@ -103,14 +107,11 @@ import AppKit
         return g.cropping(to:box.integral) ?? g
     }
     private func arrange(opening:Bool=false){
-        // Finder is the Mac itself: always open, and can't be quit.
         let out=sample ? [:]:Prefs.leftOut
-        let apps=snapshot.apps.filter{$0.canQuit && out[$0.key]==nil}
+        let apps=snapshot.apps.filter{$0.docked && $0.canQuit && out[$0.key]==nil}
         rows=Array(order.sorted(apps).prefix(Stage.most-8))
-        // Nor does the list choose somebody else while the pointer is on Quit.
-        let hold=quitButton?.over==true && rows.contains{$0.id==selected}
-        if parting==nil,!hold,!touched || selected==nil || !rows.contains(where:{$0.id==selected}) {selected=rows.first{leaving[$0.id]==nil}?.id ?? rows.first?.id}
-        // Nobody moves up until the spider is through the thread.
+        if let selected,!rows.contains(where:{$0.id==selected}) {clearChoice()}
+        if let focus,!rows.contains(where:{$0.id==focus}) {self.focus=nil}
         let hung=falling.isEmpty ? rows:order.sorted(rows+falling.values)
         let span=order.span(hung),shares=hung.map{Rack.share(order.score($0),span)}
         if let stage {
@@ -119,47 +120,104 @@ import AppKit
             let list=order.marks(span),key=list.map{"\($0.label)\(Int($0.share*200))"}.joined()+"\(hung.count)"
             if key != lastMarks {lastMarks=key;stage.mark(list,beside:spots)}
             stage.hang(zip(hung,shares).map{a,s in Hang(id:a.id,key:a.key,share:s,dust:a.dust,image:{[weak self] in self?.icon(a).flatMap(Self.trimmed)})},opening:opening)
+            for id in requests.pending.keys {stage.waiting(id,slow:requests.pending[id]?.slow==true)}
         }
         words.forEach{$0.on=$0.order==order}
         settle()
     }
-    var subject:Tile? {parting?.tile ?? rows.first{$0.id==selected}}
+    var subject:Tile? {
+        if let id=selected ?? focus {if let a=rows.first(where:{$0.id==id}) {return a}}
+        else if let gone {return gone.tile}
+        return rows.first
+    }
     var face:QuitButton.Face {quitButton.face}
-    var canPress:Bool {!quitButton.isHidden && !quitButton.resting}
+    var canPress:Bool {!quitButton.isHidden && quitButton.isEnabled}
     private func settle(){
-        let a=subject
-        stage?.fading=Set(leaving.keys).union(falling.keys)
-        quitButton.isHidden=a==nil
-        if let r=regret,r.until<=Date() {regret=nil}
-        if let r=regret {againButton.say(r.tile.name)}
-        againButton.isHidden=regret==nil
-        if let a {
-            let waiting=leaving[a.id] != nil || parting != nil
-            quitButton.face=waiting ? .quitting:stayed[a.id] != nil ? .show:.quit
-            quitButton.resting=waiting || CACurrentMediaTime()<armed
-            quitButton.isHidden=parting != nil
-            quitButton.setAccessibilityLabel(waiting ? Words.quitting:stayed[a.id] != nil ? Words.bring(a.name):Words.quitLabel(a))
-            quitButton.setAccessibilityEnabled(!quitButton.resting)
-            let w=extent(Words.big(a,order),Self.bigFont).width
-            let to=Point(x:max(196,26+ceil(w)+28),y:481)
-            if window != nil,!snapshot.reduce,quitButton.frame.origin != to {
-                NSAnimationContext.runAnimationGroup{$0.duration=0.22;$0.timingFunction=CAMediaTimingFunction(controlPoints:0.2,0.9,0.3,1);quitButton.animator().setFrameOrigin(to)}
-            }else{quitButton.setFrameOrigin(to)}
+        stage?.fading=Set(requests.pending.keys).union(falling.keys)
+        againButton.isHidden=requests.pending.isEmpty && requests.recent.isEmpty && requests.background.isEmpty
+        if !requests.pending.isEmpty {
+            againButton.say(Words.waiting(requests.pending.count,recent:!requests.recent.isEmpty))
+        }else if let a=requests.recent.first {
+            againButton.say(requests.recent.count==1 && requests.background.isEmpty ? Words.again(a.name):Words.activity)
+        }else if !requests.background.isEmpty {againButton.say(Words.activity)}
+        let a=subject,waiting=a.flatMap{requests.pending[$0.id]}
+        let locked=a.map(requests.locked) ?? false
+        let chosen=selected != nil
+        let show=chosen || waiting != nil
+        let face:QuitButton.Face
+        if locked && show {face = .protected}
+        else if waiting != nil {face = chosen && retry ? .retry:.quitting}
+        else {face = chosen ? .quit:.hint}
+        let identity=ActionIdentity(id:a?.id,epoch:epoch,face:face)
+        if controls != identity {
+            controls=identity
+            quitButton?.invoke=nil;quitButton?.removeFromSuperview()
+            showButton?.actionBlock=nil;showButton?.removeFromSuperview()
+            lockButton?.actionBlock=nil;lockButton?.removeFromSuperview()
+            let q=QuitButton(),lock=SideButton(Box(x:386,y:475,width:44,height:44)),bring=SideButton(Box(x:433,y:475,width:56,height:44))
+            quitButton=q;lockButton=lock;showButton=bring
+            for v in [q as NSButton,lock,bring] {addSubview(v)}
+            q.face=face;q.isHidden=a==nil;q.isEnabled=face == .quit || face == .retry
+            lock.isHidden = !chosen || waiting != nil
+            bring.isHidden = !show
+            if let a {
+                let full=Words.quitLabel(a)
+                switch face {
+                case .hint:q.caption=Words.choose
+                case .quitting:q.caption=waiting?.slow==true ? Words.stayed:Words.quitting
+                case .protected:q.caption=Words.protectedName
+                case .retry:q.caption=Words.retry
+                case .quit:q.caption=extent(full,.rounded(17,.bold)).width<=140 ? full:Words.quitApp
+                }
+                q.setAccessibilityLabel(face == .quit ? full:q.caption+" "+a.name)
+                q.invoke={ [weak self] in self?.dispatch(a,id:identity) }
+                lock.locked=locked;lock.toolTip=Words.protection(a,locked);lock.setAccessibilityLabel(lock.toolTip)
+                lock.actionBlock={ [weak self] in guard let self,self.controls==identity else{return};self.toggleProtection(a) }
+                bring.title=Words.show;bring.setAccessibilityLabel(Words.bring(a.name))
+                bring.actionBlock={ [weak self] in guard let self,self.controls==identity else{return};self.bring?(a) }
+            }
         }
-        page.needsDisplay=true
+        if face == .quitting {quitButton.caption=waiting?.slow==true ? Words.stayed:Words.quitting;quitButton.setAccessibilityLabel(quitButton.caption+" "+(a?.name ?? ""))}
+        updateLocks()
         spoken=nil
+        page.needsDisplay=true
+        if watching==nil,requests.pending.values.contains(where:{!$0.slow}) {
+            watching=Timer.scheduledTimer(withTimeInterval:0.5,repeats:true){[weak self] timer in MainActor.assumeIsolated{
+                guard let self else{timer.invalidate();return}
+                self.look?()
+                if !self.requests.pending.values.contains(where:{!$0.slow}) {timer.invalidate();self.watching=nil}
+            }}
+        }
+    }
+
+    private func updateLocks(){
+        let ids=Set(rows.filter(requests.locked).map(\.id))
+        for (id,view) in knots where !ids.contains(id) {view.removeFromSuperview();knots[id]=nil}
+        for id in ids where knots[id]==nil {
+            let v=Knot(frame:Box(x:0,y:0,width:14,height:16))
+            v.setAccessibilityElement(false);addSubview(v,positioned:.below,relativeTo:label);knots[id]=v
+        }
+        positionLocks()
+    }
+    private func positionLocks(){
+        for (id,v) in knots {
+            guard let c=stage?.cord(id) else{v.isHidden=true;continue}
+            v.isHidden=false
+            let point=Point(x:CGFloat(c.end.x)-7,y:CGFloat(c.end.y)-10)
+            if v.frame.origin != point {v.setFrameOrigin(point)}
+        }
     }
 
     // MARK: The words
     static let bigFont=NSFont.rounded(36,.bold)
     private(set) var reading=("","","")
     private func compose(){
-        guard let a=subject else{reading=("","",snapshot.apps.contains(where:\.canQuit) ? Words.allLeftOut:Words.noApps);return}
+        let message=notice.flatMap{$0.until>Date() ? $0.text:nil}
+        guard let a=subject else{reading=("","",message ?? (snapshot.apps.contains{$0.canQuit && $0.docked} ? Words.allLeftOut:Words.noApps));return}
         var line:String
-        if let n=notice,n.until>Date() {line=n.text}
-        else if parting != nil {line=Words.hasQuit(a.name)}
-        else if leaving[a.id] != nil {line=Words.requested}
-        else if stayed[a.id] != nil {line=Words.refused(with:stayed.count-1)}
+        if let message {line=message}
+        else if let gone,gone.tile.id==a.id {line=gone.line}
+        else if let r=requests.pending[a.id] {line=r.slow ? Words.refused(a.name):Words.requested}
         else{
             line=Words.fact(a,order)
             if a.id==rows.first?.id,order.score(a)>0 {
@@ -186,11 +244,17 @@ import AppKit
                 if let i=picture(a) {Self.icon(i,in:Box(x:25,y:456,width:22,height:22))}
                 ink(reading.0,Box(x:54,y:455,width:360,height:23),font:.rounded(16,.semibold),color:.linen)
             }
-            line(1){ink(reading.1,Box(x:25,y:476,width:420,height:44),font:Self.bigFont,color:.linen)}
+            line(1){
+                // Beside the button there is room for a short word.
+                let text=reading.1.replacingOccurrences(of:"About ",with:"~")
+                let width=extent(text,Self.bigFont).width
+                let size=min(36,36*172/max(1,width))
+                ink(text,Box(x:25,y:476,width:176,height:44),font:.rounded(size,.bold),color:.linen)
+            }
         }
         line(2){ink(reading.2,Box(x:26,y:521,width:470,height:20),font:.rounded(13.5,.medium),color:NSColor.linen.withAlphaComponent(0.84))}
         let up=sample ? Words.sampleNote+" · "+Words.uptime(snapshot.days):Words.uptime(snapshot.days)
-        if regret==nil {ink(up,Box(x:500,y:512,width:220,height:20),font:.rounded(12.5,.medium),color:NSColor.linen.withAlphaComponent(0.74),align:.center)}
+        if againButton.isHidden {ink(up,Box(x:500,y:512,width:220,height:20),font:.rounded(12.5,.medium),color:NSColor.linen.withAlphaComponent(0.74),align:.center)}
         NSGraphicsContext.restoreGraphicsState()
     }
     private func turn(){if !snapshot.reduce && window != nil {turned=CACurrentMediaTime()}}
@@ -206,121 +270,108 @@ import AppKit
     }
 
     // MARK: Changes
+    // A presentation can end without a process ending. Use the complete
+    // inventory for results, then decide what should still hang on the wall.
     func refresh(_ data:Snapshot){
         let before=rows
         snapshot=data
+        let results=requests.observe(data.apps)
         let here=Set(data.apps.map(\.id))
         for a in before where !here.contains(a.id) {
-            let mine=leaving.removeValue(forKey:a.id) != nil || stayed.removeValue(forKey:a.id) != nil
-            if mine,again != nil {regret=(a,Date().addingTimeInterval(Self.second));after(Self.second+0.05){$0.settle()}}
-            if mine,parting==nil,selected==a.id {
-                let i=before.firstIndex{$0.id==a.id} ?? 0,free:(Tile)->Bool={here.contains($0.id) && self.leaving[$0.id]==nil}
-                parting=(a,i==0 ? nil:before[(i+1)...].first(where:free)?.id ?? before[..<i].last(where:free)?.id)
-                tell(Words.hasQuit(a.name));turned = -1
-                // The spider lets go of the words, but never keeps them for long.
-                after(4){$0.part(a.id)}
-            }else if mine,leaving[selected ?? -1]==nil,parting==nil {say(Words.hasQuit(a.name))}
-            if mine,let c=stage?.cord(a.id),stage?.expected.contains(a.id)==true,stage?.resident.minds(c)==true {falling[a.id]=a}
-            else if parting?.tile.id==a.id {after(1.1){$0.part(a.id)}}
+            if let c=stage?.cord(a.id),stage?.expected.contains(a.id)==true,stage?.resident.minds(c)==true {falling[a.id]=a}
             stage?.release(a.id)
         }
-        // Seen in front: whatever it was asking has been answered or not.
-        for a in data.apps where a.front && before.contains(where:{$0.id==a.id && !$0.front}) {stayed[a.id]=nil}
-        weigh()
+        var left:(tile:Tile,line:String)?
+        for result in results {
+            let (a,line)={switch result {case .background(let a):(a,Words.background(a.name));case .exited(let a):(a,Words.hasQuit(a.name))}}()
+            if (focus==nil || focus==a.id) && (selected==nil || selected==a.id) {left=(a,line)}
+        }
         arrange()
-    }
-    // Whoever hasn't gone by now stays for the time being.
-    private func weigh(){
-        for (id,when) in leaving where Date().timeIntervalSince(when)>=Self.patience {remain(id)}
-        for (id,when) in stayed where Date().timeIntervalSince(when)>90 {stayed[id]=nil}
-    }
-    private func remain(_ id:Int){
-        leaving[id]=nil;stayed[id]=Date();stage?.spare(id)
-        if selected==id {notice=nil;tell(Words.refused())}
-        else {mention()}
-    }
-    // Somebody else is chosen, and one that was asked before is still open.
-    private func mention(){
-        guard parting==nil,let s=selected,stayed[s]==nil,leaving[s]==nil,let last=stayed.max(by:{$0.value<$1.value}),Date().timeIntervalSince(last.value)<12,let a=rows.first(where:{$0.id==last.key}) else{return}
-        say(Words.refused(a.name),for:6)
+        if let left {clearChoice();notice=nil;gone=left;settle();tell(left.line)}
     }
     private func bitten(_ id:Int){
         guard falling.removeValue(forKey:id) != nil else{return}
         DispatchQueue.main.async{[weak self] in self?.arrange()}
-        after(0.7){$0.part(id)}
-    }
-    // Now somebody else's turn.
-    private func part(_ id:Int){
-        guard let p=parting,p.tile.id==id else{return}
-        parting=nil;notice=nil
-        if let n=p.next,rows.contains(where:{$0.id==n}) {selected=n;touched=true}else{selected=nil;touched=false}
-        rest();arrange();turn();mention()
-    }
-    private func rest(){
-        armed=CACurrentMediaTime()+Self.pause
-        after(Self.pause+0.02){$0.settle()}
-    }
-    private func after(_ s:Double,_ what:@escaping (Home)->Void){
-        DispatchQueue.main.asyncAfter(deadline:.now()+s){[weak self] in if let self {what(self)}}
     }
     func setResident(_ r:(growth:Growth,coat:Int,new:Bool)){
         resident=r;stage?.change(r.growth,coat:r.coat)
     }
     func setHour(_ h:Hour){hour=h;stage?.setHour(h);page.needsDisplay=true}
+    private func clearChoice(){
+        epoch+=1;selected=nil;focus=nil;gone=nil;retry=false;stage?.chosen=nil
+    }
     func sort(_ next:Order){
         guard next != order else{return}
-        order=next;touched=false;selected=nil;notice=nil;parting=nil;turn()
-        arrange()
+        order=next;clearChoice();notice=nil;turn();arrange()
     }
     func select(_ id:Int){
         guard rows.contains(where:{$0.id==id}) else{return}
-        if id != selected {turn()}
-        // Chosen on purpose, so the button is ready at once.
-        parting=nil;selected=id;touched=true;notice=nil;armed=0;stage?.pick(id);settle()
-        if let a=subject {NSAccessibility.post(element:NSApp as Any,notification:.announcementRequested,userInfo:[.announcement:Words.detail(a),.priority:NSAccessibilityPriorityLevel.medium.rawValue])}
+        if subject?.id != id {turn()}
+        clearChoice();notice=nil
+        if let request=requests.pending[id],!request.slow {focus=id}
+        else{selected=id;retry=requests.pending[id] != nil}
+        stage?.pick(selected);settle()
+        if let a=subject {tell(Words.detail(a))}
     }
-    // The button. While an app is quitting, and just after, clicks land here
-    // and do nothing.
-    @objc func press(){
-        guard let a=subject else{return}
-        if leaving[a.id] != nil || parting != nil {return}
-        guard CACurrentMediaTime()>=armed else{rest();return}
-        if stayed[a.id] != nil {stayed[a.id]=nil;bring?(a);settle();return}
-        askQuit()
+    func toggleProtection(_ a:Tile){
+        guard selected==a.id,requests.pending[a.id]==nil else{return}
+        requests.toggle(a);epoch+=1;settle()
+        tell(requests.locked(a) ? Words.protectedName:Words.protection(a,false))
     }
-    @objc func askQuit(){
-        guard parting==nil,let a=subject,leaving[a.id]==nil else{return}
-        // It stays chosen until it has gone, so nothing changes under the pointer.
-        selected=a.id;touched=true;notice=nil;stayed[a.id]=nil
-        leaving[a.id]=Date()
-        stage?.chosen=a.id;stage?.send(a.id)
-        guard quit?(a)==true else{remain(a.id);settle();return}
-        tell(Words.requested);settle()
-        if watching==nil {
-            // macOS says when an app has gone, but not when it only leaves the Dock.
-            watching=Timer.scheduledTimer(withTimeInterval:0.5,repeats:true){[weak self] t in MainActor.assumeIsolated{
-                guard let self,!self.leaving.isEmpty else{t.invalidate();self?.watching=nil;return}
-                self.look?()
-            }}
+    func press(){if canPress {quitButton.invoke?()}}
+    func askQuit(){press()}
+    private func dispatch(_ a:Tile,id:ActionIdentity){
+        guard controls==id,selected==a.id,canPress,!requests.locked(a),a.canQuit,
+              rows.contains(where:{$0.id==a.id && $0.key==a.key && $0.process==a.process}),
+              requests.pending[a.id]==nil || (retry && requests.pending[a.id]?.slow==true) else{return}
+        clearChoice();focus=a.id;notice=nil
+        requests.begin(a)
+        guard quit?(a)==true else{
+            requests.failed(a.id);stage?.spare(a.id);say(Words.failed(a.name));settle();return
         }
+        stage?.send(a.id);tell(Words.requested);settle()
     }
-    @objc func openAgain(){
-        guard let r=regret else{return}
-        regret=nil
-        say(again?(r.tile)==true ? Words.opening(r.tile.name):Words.lost(r.tile.name));settle()
+    func openAgain(){
+        if let a=requests.recent.first {reopen(a)}
     }
+    private func reopen(_ a:Tile){
+        guard requests.recent.contains(where:{$0.id==a.id}) else{return}
+        let sent=again?(a)==true
+        if sent {requests.reopened(a.id);if gone?.tile.id==a.id {gone=nil}}
+        if selected==nil {say(sent ? Words.opening(a.name):Words.lost(a.name))}
+        settle()
+    }
+    @objc private func activity(){
+        if requests.pending.isEmpty,requests.background.isEmpty,requests.recent.count==1,
+           let a=requests.recent.first,extent(Words.again(a.name),.rounded(12.5,.semibold)).width<=194 {
+            reopen(a);return
+        }
+        let m=NSMenu();m.autoenablesItems=false
+        for r in requests.pending.values.sorted(by:{$0.started<$1.started}) {
+            item(m,Words.bring(r.tile.name)+" · "+(r.slow ? Words.stayed:Words.quitting),r.tile,#selector(showItem(_:)))
+        }
+        for a in requests.background.values {item(m,Words.background(a.name),a,nil)}
+        if !m.items.isEmpty && !requests.recent.isEmpty {m.addItem(.separator())}
+        for a in requests.recent {item(m,Words.again(a.name),a,#selector(reopenItem(_:)))}
+        m.popUp(positioning:nil,at:Point(x:0,y:againButton.bounds.height),in:againButton)
+    }
+    private func item(_ menu:NSMenu,_ title:String,_ a:Tile,_ action:Selector?) {
+        let i=menu.addItem(withTitle:title,action:action,keyEquivalent:"")
+        i.target=self;i.representedObject=a;i.isEnabled=action != nil
+    }
+    @objc private func reopenItem(_ item:NSMenuItem){if let a=item.representedObject as? Tile {reopen(a)}}
+    @objc private func showItem(_ item:NSMenuItem){if let a=item.representedObject as? Tile {bring?(a)}}
     private var watching:Timer?
     var look:(()->Void)?
-    // For tests: the pointer rests on the button.
-    func hover(_ on:Bool){quitButton.over=on}
     @objc private func ask(_ b:BeamWord){if let o=b.order {asked?(o)}}
     @objc private func menuAction(){openMenu?(more)}
 
     // MARK: Pointing
     private func follow(){
+        positionLocks()
         if turned>=0 {page.needsDisplay=true;if CACurrentMediaTime()-turned>0.4 {turned = -1}}
         guard let stage,let id=stage.hot,let c=stage.cord(id),let a=rows.first(where:{$0.id==id}) else{label.show(false);return}
-        label.say(a.name,leaving[id] != nil ? Words.quitting:stayed[id] != nil ? Words.stayed:Words.tag(a,order))
+        label.say(a.name,requests.pending[id].map{$0.slow ? Words.stayed:Words.quitting} ?? Words.tag(a,order))
         label.point(at:Point(x:CGFloat(c.center.x),y:CGFloat(c.center.y+c.wideNow/2)+9),within:bounds)
         label.show(true)
     }
@@ -334,29 +385,42 @@ import AppKit
     override func mouseDown(with event:NSEvent){
         let p=convert(event.locationInWindow,from:nil)
         window?.makeFirstResponder(self)
-        guard let id=stage?.at(p) else{return}
+        if let a=subject,Box(x:21,y:451,width:min(395,42+extent(a.name,.rounded(16,.semibold)).width),height:24).contains(p) {select(a.id);return}
+        guard p.y<410,let id=stage?.at(p) else{return}
         select(id)
         if event.clickCount==2,let a=subject {bring?(a)}
     }
     override func rightMouseDown(with event:NSEvent){
-        guard let id=stage?.at(convert(event.locationInWindow,from:nil)) else{return}
-        select(id)
-        guard let a=subject else{return}
-        let m=NSMenu();m.autoenablesItems=false
-        m.addItem(withTitle:Words.bring(a.name),action:#selector(bringIt),keyEquivalent:"").target=self
-        if !sample,leaveOut != nil {m.addItem(withTitle:Words.leaveOut(a.name),action:#selector(leaveItOut),keyEquivalent:"").target=self}
-        m.addItem(.separator())
-        m.addItem(withTitle:Words.quitLabel(a),action:#selector(askQuit),keyEquivalent:"").target=self
-        NSMenu.popUpContextMenu(m,with:event,for:self)
+        let p=convert(event.locationInWindow,from:nil)
+        guard p.y<410,let id=stage?.at(p) else{return}
+        let menu=context(for:id)
+        NSMenu.popUpContextMenu(menu,with:event,for:self)
     }
-    @objc private func leaveItOut(){if let a=subject {leaveOut?(a)}}
-    @objc private func bringIt(){if let a=subject {bring?(a)}}
+    func context(for id:Int)->NSMenu {
+        select(id)
+        let m=NSMenu();m.autoenablesItems=false
+        guard let a=subject,a.id==id else{return m}
+        item(m,Words.bring(a.name),a,#selector(showItem(_:)))
+        if !sample,leaveOut != nil {item(m,Words.leaveOut(a.name),a,#selector(leaveItOut(_:)))}
+        if canPress,let controls {
+            m.addItem(.separator())
+            let i=m.addItem(withTitle:Words.quitLabel(a),action:#selector(menuQuit(_:)),keyEquivalent:"")
+            i.target=self;i.representedObject=(a,controls)
+        }
+        return m
+    }
+    @objc private func menuQuit(_ i:NSMenuItem){
+        if let (a,id)=i.representedObject as? (Tile,ActionIdentity) {dispatch(a,id:id)}
+    }
+    @objc private func leaveItOut(_ i:NSMenuItem){if let a=i.representedObject as? Tile {leaveOut?(a)}}
     override var acceptsFirstResponder:Bool {true}
     override func keyDown(with event:NSEvent){
-        guard let i=rows.firstIndex(where:{$0.id==(parting == nil ? selected:parting?.next ?? rows.first?.id)}) else{super.keyDown(with:event);return}
+        guard !rows.isEmpty else{super.keyDown(with:event);return}
+        let i=rows.firstIndex{$0.id==selected} ?? -1
         switch event.keyCode {
         case 123,126:select(rows[max(0,i-1)].id)
         case 124,125:select(rows[min(rows.count-1,i+1)].id)
+        case 36,76:if !event.isARepeat && event.modifierFlags.intersection([.command,.control,.option,.shift]).isEmpty {press()}
         case 18,19,20,21:asked?(Order.asked[[18:0,19:1,20:2,21:3][Int(event.keyCode)]!])
         default:super.keyDown(with:event)
         }
@@ -375,7 +439,7 @@ import AppKit
         let threads:[Any]=rows.map{a in
             let e=Spoken()
             e.setAccessibilityRole(.button);e.setAccessibilityParent(self)
-            e.setAccessibilityLabel(Words.detail(a)+(a.id==selected ? ", selected":""))
+            e.setAccessibilityLabel(Words.detail(a)+(requests.locked(a) ? ", "+Words.protectedName:"")+(a.id==selected ? ", selected":""))
             if let c=stage?.cord(a.id),let w=window {
                 let s=CGFloat(c.wideNow),b=Box(x:CGFloat(c.center.x)-s/2,y:CGFloat(c.center.y)-s/2,width:s,height:s)
                 e.setAccessibilityFrame(w.convertToScreen(convert(b,to:nil)))
@@ -387,7 +451,8 @@ import AppKit
         let text=Spoken();text.setAccessibilityRole(.staticText);text.setAccessibilityParent(self)
         text.setAccessibilityValue([reading.0,reading.1,reading.2,Words.uptime(snapshot.days)].joined(separator:". "))
         if let w=window {text.setAccessibilityFrame(w.convertToScreen(convert(Box(x:20,y:452,width:480,height:92),to:nil)))}
-        let all:[Any]=words+threads+[text,quitButton as Any]+(regret==nil ? []:[againButton as Any])+[more as Any]
+        let actions:[NSButton]=[quitButton,lockButton,showButton,againButton]
+        let all:[Any]=words+threads+[text]+actions.filter{!$0.isHidden}+[more as Any]
         spoken=all
         return all
     }

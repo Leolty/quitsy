@@ -73,13 +73,17 @@ enum Words {
     static func hasQuit(_ name:String)->String {name+" has quit."}
     static let quitting="Quitting…"
     static let requested="Asked it to quit. Waiting for it to finish…"
-    static func refused(with others:Int=0)->String {
-        others==0 ? "Still open. It may be asking about unsaved work.":"Still open, like \(others) other\(others==1 ? "":"s"). They may be asking about unsaved work."
-    }
-    static func refused(_ name:String)->String {name+" is still open. It may be asking about unsaved work."}
+    static let retry="Try again"
+    static let choose="Choose an app to quit"
+    static let protectedName="Protected in Quitsy"
+    static let activity="Recent activity"
     static let stayed="Still open"
+    static func refused(_ name:String)->String {"\(name) is still open."}
+    static func failed(_ name:String)->String {"Couldn’t send a quit request to \(name)."}
+    static func background(_ name:String)->String {"\(name) is still running in the background."}
+    static func waiting(_ count:Int,recent:Bool)->String {"\(count) waiting"+(recent ? " · Recent":"")}
+    static func protection(_ a:Tile,_ locked:Bool)->String {locked ? "Remove protection from "+a.name:"Protect "+a.name+" from Quit"}
     static func again(_ name:String)->String {"Open "+name+" again"}
-    static let againShort="Open it again"
     static func opening(_ name:String)->String {"Opening "+name+" again…"}
     static func lost(_ name:String)->String {"Couldn’t open "+name+"."}
     static let show="Show"

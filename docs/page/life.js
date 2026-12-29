@@ -39,14 +39,17 @@ export class Cord {
   /** Asked to quit, silk winds around the icon ('on'). The rest goes on quickly once it has gone ('done'), and if it stays the silk comes off ('off'). */
   wind(how, atOnce) {
     if (how === this.winding) return;
-    if (how === 'on') { if (this.winding) this.wound = 0; this.waited = this.slack = 0; if (atOnce) this.wound = 1; }
+    if (how === 'on') { if (this.winding && this.winding !== 'loose') this.wound = 0; this.waited = this.slack = 0; if (atOnce) this.wound = 1; }
     else if (how === 'done') { if (!this.winding) return; if (atOnce) this.wound = 1; }
-    else { if (this.winding !== 'on') return; if (atOnce) { this.wound = 0; how = null; } }
+    else if (how === 'loose') { this.slack = 0; if (atOnce) this.wound = 0.55; }
+    else { if (this.winding !== 'on' && this.winding !== 'loose') return; if (atOnce) { this.wound = 0; how = null; } }
     this.winding = how;
   }
   /** Says whether there is something new to draw. */
   turn(dt) {
-    if (!this.winding || (this.winding !== 'off' && this.wound >= 1)) return false;
+    if (!this.winding) return false;
+    if (this.winding === 'loose') { if (Math.abs(this.wound - 0.55) < 0.004) return false; this.wound += (0.55 - this.wound) * min(1, dt * 3.2); return true; }
+    if (this.winding !== 'off' && this.wound >= 1) return false;
     if (this.winding === 'on') { this.waited += dt; this.wound = max(this.wound, 1 - pow(1 - min(1, this.waited / 5), 1.5)); this.stir(); this.whirl += 4.2 * cos(this.waited * 4.8 + this.phase) * min(1, (5 - this.waited) * 2) * dt; }
     else if (this.winding === 'done') this.wound = min(1, this.wound + dt / 0.45);
     else { this.slack += dt / 0.7; if (this.slack >= 1) { this.winding = null; this.wound = this.slack = 0; } }

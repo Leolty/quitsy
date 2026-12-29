@@ -40,6 +40,22 @@ struct Snapshot {
 final class Inventory: NSObject {
     private let workspace = NSWorkspace.shared
     private var sessions: [NSRunningApplication: Int] = [:]
+    // Some apps switch to accessory mode instead of exiting. Workspace
+    // notifications alone can miss the subsequent non-Dock termination.
+    private var observations=[Int:DispatchSourceProcess]()
+    func watchExit(_ id:Int){
+        guard observations[id]==nil,let app=app(for:id),app.processIdentifier>0 else{return}
+        let source=DispatchSource.makeProcessSource(identifier:app.processIdentifier,eventMask:.exit,queue:.main)
+        observations[id]=source
+        source.setEventHandler { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self,let launch=self.sessions.first(where:{$0.value==id})?.key else{return}
+                self.forget(launch)
+                self.changed(false)
+            }
+        }
+        source.resume()
+    }
     private var dates: [Int: Date] = [:]
     private var counter = 0
     private var visits = Visits()
@@ -76,6 +92,7 @@ final class Inventory: NSObject {
 
     private func forget(_ app: NSRunningApplication) {
         if let id = sessions.removeValue(forKey: app) {
+            observations.removeValue(forKey:id)?.cancel()
             dates[id] = nil
             visits.end(id)
         }

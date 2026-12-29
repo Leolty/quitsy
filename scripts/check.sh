@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/environment.sh
 mkdir -p work/native/logs
-suites=(model quit takeover navigate);jobs=()
+suites=(model intent quit takeover navigate);jobs=()
 for suite in "${suites[@]}";do
   script="scripts/test-$suite.sh";[[ $suite == model ]] && script=scripts/test.sh
   bash "$script" >"work/native/logs/$suite.log" 2>&1 & jobs+=($!)

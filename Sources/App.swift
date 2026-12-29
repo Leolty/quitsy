@@ -34,7 +34,10 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
     }()
     var dialog=false
     var sampleData=[Tile](),sampleDays:Double?
-    private var homes=[Int:URL]()          // of what was asked to quit while the window is open
+    private var homes=[Int:URL]()
+    lazy var requests=Requests(defaults:testRun || measuring ? nil:.standard)
+    var sampleRequests=Requests()
+    private var sampleSerial=100_000
     var prepared=false
     var use=[Int:AppUse]()
     let worker=DispatchQueue(label:"com.leolty.Quitsy.usage",qos:.utility)
@@ -164,15 +167,20 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
         return image
     }
     func realData(activity:Bool=false,sync:Bool=true)->Snapshot {
-        kin.observe(inventory.snapshot(sync:sync),activity:activity){_ in []}
+        let snapshot=kin.observe(inventory.snapshot(sync:sync),activity:activity){_ in []}
+        if home==nil || demo {requests.observe(snapshot.apps)}
+        if !homes.isEmpty {
+            let keep=Set(requests.pending.keys).union(requests.background.keys).union(requests.recent.map(\.id))
+            homes=homes.filter{keep.contains($0.key)}
+        }
+        return snapshot
     }
     func data(activity:Bool=false) -> Snapshot {
         if demo {
             return Snapshot(days:sampleDays,apps:sampleData,reduce:!testRun && !measuring && NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         }
         let snapshot=realData(activity:activity)
-        // One that has left the Dock but still runs has quit as far as anybody can see.
-        let rows=snapshot.apps.filter(\.docked).map{ item ->Tile in
+        let rows=snapshot.apps.map{ item ->Tile in
             var a=item
             a.use=use[a.id]
             a.guess=recalled[a.process].map{max(0,Date().timeIntervalSince($0))}
@@ -200,15 +208,19 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
         return Launch.frame(anchor:anchor?.frame,screens:NSScreen.screens.map(\.visibleFrame),preferred:(Launch.usable(anchor?.frame)==nil ? NSScreen.main:anchor?.screen)?.visibleFrame,size:Home.size)
     }
     func requestQuit(_ a:Tile)->Bool{
-        guard a.canQuit else{return false}
+        guard a.canQuit,!(demo ? sampleRequests:requests).locked(a) else{return false}
         if demo {
+            let book=sampleRequests
             guard sampleData.contains(where:{$0.id==a.id}) else{return false}
             DispatchQueue.main.asyncAfter(deadline:.now()+0.25){[weak self] in
-                self?.sampleData.removeAll{$0.id==a.id};self?.update()
+                guard let self,self.demo,self.sampleRequests===book else{return}
+                self.sampleData.removeAll{$0.id==a.id};self.update()
             }
             return true
         }
-        guard let app=inventory.app(for:a.id),app.processIdentifier==a.process,app.activationPolicy == .regular,!Tile.protected(app.bundleIdentifier ?? ""),
+        guard (testRun || Prefs.leftOut[a.key]==nil),let app=inventory.app(for:a.id),app.processIdentifier==a.process,
+              (app.bundleIdentifier ?? app.bundleURL?.path ?? app.localizedName ?? Words.application)==a.key,
+              app.activationPolicy == .regular,!Tile.protected(app.bundleIdentifier ?? ""),
               !app.isTerminated,app != NSRunningApplication.current else{return false}
         #if QUITSY_TEST
         // The study build cannot send a quit request to a real application.
@@ -217,12 +229,14 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
         #endif
         // Where it is, in case it is wanted again.
         homes[a.id]=app.bundleURL
-        return app.terminate()
+        if app.terminate() {inventory.watchExit(a.id);return true}
+        homes[a.id]=nil;return false
     }
     // Opens what has just quit, without bringing it forward.
     func openAgain(_ a:Tile)->Bool{
         if demo {
-            sampleData.append(Tile(id:(sampleData.map(\.id).max() ?? 0)+1000,name:a.name,age:0,front:false,away:0,min:0,key:a.key,process:0,use:a.use))
+            sampleSerial+=1
+            sampleData.append(Tile(id:sampleSerial,name:a.name,age:0,front:false,away:0,min:0,key:a.key,process:0,use:a.use))
             update();return true
         }
         guard let url=homes[a.id],FileManager.default.fileExists(atPath:url.path) else{return false}
@@ -276,6 +290,7 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
         standing=own;let hour=hour ?? Prefs.hour
         if ready {recall()}
         demo=example != nil
+        if demo && !testRun {sampleRequests=Requests()}
         sampleData=example?.apps ?? [];sampleDays=example?.days
         let box=place()
         let panel=own ? NSWindow(contentRect:box,styleMask:[.titled,.closable,.miniaturizable,.fullSizeContentView],backing:.buffered,defer:false)
@@ -294,7 +309,7 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
             panel.standardWindowButton(.zoomButton)?.isEnabled=false
             panel.delegate=self
         }
-        let page=Home(snapshot:data(activity:true),hour:hour,sample:demo,order:testRun || measuring || demo ? .open:Prefs.opens ?? Prefs.lastAsked,standing:own,resident:tenant()){[weak self] in self?.icon($0)}
+        let page=Home(snapshot:data(activity:true),hour:hour,sample:demo,order:testRun || measuring || demo ? .open:Prefs.opens ?? Prefs.lastAsked,standing:own,requests:demo ? sampleRequests:requests,resident:tenant()){[weak self] in self?.icon($0)}
         page.quit={ [weak self] in self?.requestQuit($0) ?? false }
         page.look={ [weak self] in self?.update() }
         page.bring={ [weak self] in self?.bring($0) }
@@ -356,7 +371,7 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
     func hide(){
         if let outside {NSEvent.removeMonitor(outside);self.outside=nil}
         prepared=false
-        sampleData=[];homes=[:]
+        sampleData=[]
         pending?.cancel();pending=nil;refresh?.invalidate();refresh=nil
         stopMeter()
         window?.animationBehavior = .none
@@ -400,7 +415,7 @@ final class Quitsy:NSObject,NSApplicationDelegate,NSWindowDelegate,NSMenuItemVal
     }
     func sample(){
         guard !inFlight,!demo,let apps=home?.snapshot.apps else{return}
-        let roots=Dictionary(uniqueKeysWithValues:apps.map{($0.id,$0.process)})
+        let roots=Dictionary(uniqueKeysWithValues:apps.filter(\.docked).map{($0.id,$0.process)})
         let token=generation
         inFlight=true
         worker.async{[weak self,sampler] in

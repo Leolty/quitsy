@@ -122,10 +122,14 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
             }
         }
         let live=Set(list.map(\.id))
-        // One that left by itself drops by itself.
-        for c in cords where !live.contains(c.id) && c.cut==nil && !expected.contains(c.id) {
-            c.snap(at:3);trembled(c)
+        // A Dock policy change or filtering is not an exit. Only release()
+        // can cut a thread. Remove other hidden launches without a bite.
+        for c in cords where !live.contains(c.id) && c.cut==nil {
+            resident.callOff(c);expected.remove(c.id);ready.remove(c.id)
+            if let n=slot.removeValue(forKey:c.id) {free.append(n)}
+            warmth[c.id]=nil;kept=nil
         }
+        cords.removeAll{!live.contains($0.id) && $0.cut==nil}
         wake()
     }
     var dropped:((Int)->Void)?
@@ -147,6 +151,13 @@ private struct Room {var view:SIMD4<Float>,light:SIMD4<Float>,marks:SIMD4<Float>
         wake()
     }
     private var ready=Set<Int>()
+    func waiting(_ id:Int,slow:Bool){
+        guard let c=cord(id) else{return}
+        if slow {
+            if expected.remove(id) != nil {resident.callOff(c);ready.remove(id)}
+            c.wind(.loose,atOnce:reduce)
+        }else if c.winding == .none {c.wind(.on,atOnce:reduce)}
+    }
     func spare(_ id:Int){
         expected.remove(id);ready.remove(id)
         if let c=cord(id) {resident.callOff(c);c.wind(.off,atOnce:reduce);heating=true}
