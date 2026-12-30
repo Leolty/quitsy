@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 source scripts/environment.sh
 base="$PWD/work/native/startup"
 mkdir -p "$base" work/native/logs
+trap 'forget "$base"/*/{One,Two}.app' EXIT
 swiftc -parse-as-library Tests/ReleaseCheck.swift -o "$base/inspect"
 check_release(){
   local test=$1 name copy

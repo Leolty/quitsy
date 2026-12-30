@@ -26,6 +26,7 @@ reel(){ "$work/reel" "$work/$1" "$2" "docs/pictures/$1.webp"; }
 
 # Recorded one after another, so that each has the Mac to itself.
 if some film quit sort dust restart;then
+  trap 'forget work/native/meter/Look.app' EXIT
   TEST=Look scripts/build.sh >/dev/null
   mkdir -p work/native/home
   for name in "${want[@]}";do case $name in film|quit|sort|dust|restart)

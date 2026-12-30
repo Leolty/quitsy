@@ -5,11 +5,13 @@
 #   scripts/look.sh look          every light, every question, 40 apps
 #   scripts/look.sh idle real     memory, CPU and energy
 #   scripts/look.sh film-quit     records the window, see scripts/pictures.sh
+#   KEEP=1 scripts/look.sh …      keeps the test build and uses it next time
 set -u
 cd "$(dirname "$0")/.."
 source scripts/environment.sh
 mkdir -p work/native/home work/measure
-[[ -n "${KEEP:-}" ]] || TEST=Look scripts/build.sh >/dev/null || exit 1
+[[ -n "${KEEP:-}" ]] || trap 'forget work/native/meter/Look.app' EXIT
+[[ -n "${KEEP:-}" && -d work/native/meter/Look.app ]] || TEST=Look scripts/build.sh >/dev/null || exit 1
 export HOME="$PWD/work/native/home" CFFIXED_USER_HOME="$PWD/work/native/home"
 jobs=()
 for scene in "$@";do

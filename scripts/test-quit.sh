@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/environment.sh
 mkdir -p work/native/home work/native/fixtures
+trap 'forget work/native/meter/Study.app work/native/fixtures/{Alpha,Beta,Gamma,Delta}.app' EXIT
 swiftc Tests/QuitFixture.swift -o work/native/fixtures/QuitFixture
 for name in Alpha Beta Gamma Delta;do
   dst="work/native/fixtures/$name.app/Contents"

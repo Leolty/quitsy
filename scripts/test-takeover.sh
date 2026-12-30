@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 source scripts/environment.sh
 root="$PWD/work/native/takeover"
 mkdir -p "$root/Old.app/Contents/MacOS"
+trap 'forget "$root/Old.app" "$root/New.app" work/native/meter/Takeover.app' EXIT
 for name in old exit new reopen;do rm -f "$root/$name.txt";done
 swiftc Tests/LegacyFixture.swift -o "$root/Old.app/Contents/MacOS/Attic"
 cp App/Info.plist "$root/Old.app/Contents/"
