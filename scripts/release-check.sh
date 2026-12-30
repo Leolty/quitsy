@@ -10,7 +10,8 @@ trap 'forget "$base"/*/{One,Two}.app' EXIT
 swiftc -parse-as-library Tests/ReleaseCheck.swift -o "$base/inspect"
 check_release(){
   local test=$1 name copy
-  local token="run$(date +%s)"
+  # Always the same name: macOS keeps every one it has seen in its Menu Bar settings.
+  local token="${TOKEN:-Copy}"
   local root="$base/$test"
   mkdir -p "$root"
   if [[ -e "$root/home" ]];then mv "$root/home" "$root/previous-$(uuidgen)";fi
