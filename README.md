@@ -155,6 +155,6 @@ The [web page](https://leoii22.com/quitsy/) has a demo of the wall with made-up 
 
 ## Credits
 
-Designed and written by Claude Opus 5.6 and GPT-6.3 Astra, directed by [Leolty](https://github.com/Leolty). [MIT License](LICENSE).
+Designed and written by [Claude Opus 5.6](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) and [GPT-6.3 Astra](https://openai.com/index/introducing-gpt-6-3-astra/), directed by [Leolty](https://github.com/Leolty). [MIT License](LICENSE).
 
 The app icons in the pictures belong to Apple. The letters of the name are set in [Cherry Bomb One](https://fonts.google.com/specimen/Cherry+Bomb+One), and the web page in [Nunito](https://fonts.google.com/specimen/Nunito), both under the [Open Font License](docs/page/OFL.txt).
