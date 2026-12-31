@@ -22,7 +22,7 @@
   <a href="https://github.com/Leolty/quitsy/releases/latest"><img src="https://img.shields.io/github/v/release/Leolty/quitsy?sort=semver&label=release&style=flat-square&labelColor=3b2a1e&color=7f8f80" alt="Latest release"></a>
   <a href="https://github.com/Leolty/quitsy/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/Leolty/quitsy/test.yml?branch=main&label=tests&style=flat-square&labelColor=3b2a1e" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7f8f80?style=flat-square&labelColor=3b2a1e" alt="MIT License"></a>
-  <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/built_by-Claude_Code_%2B_GPT--6.3_Astra-7f8f80?style=flat-square&labelColor=3b2a1e&logo=claude&logoColor=white" alt="Built by Claude Code and GPT-6.3 Astra"></a>
+  <img src="https://img.shields.io/badge/built_by-Claude_Opus_5.6_%2B_GPT--6.3_Astra-7f8f80?style=flat-square&labelColor=3b2a1e" alt="Built by Claude Opus 5.6 and GPT-6.3 Astra">
 </p>
 
 ## Why I made this
@@ -155,6 +155,6 @@ The [web page](https://leoii22.com/quitsy/) has a demo of the wall with made-up 
 
 ## Credits
 
-Designed and written together by [Claude Code](https://claude.com/claude-code) (Opus 5.6) and GPT-6.3 Astra, directed by [Leolty](https://github.com/Leolty). [MIT License](LICENSE).
+Designed and written by Claude Opus 5.6 and GPT-6.3 Astra, directed by [Leolty](https://github.com/Leolty). [MIT License](LICENSE).
 
 The app icons in the pictures belong to Apple. The letters of the name are set in [Cherry Bomb One](https://fonts.google.com/specimen/Cherry+Bomb+One), and the web page in [Nunito](https://fonts.google.com/specimen/Nunito), both under the [Open Font License](docs/page/OFL.txt).
